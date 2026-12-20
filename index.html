@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>암흑기사 디펜스 (Dark Knight Defense)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <!-- Top HUD Bar -->
+    <header id="top-hud" class="hud-panel">
+      <div class="hud-group left">
+        <div class="stat-pill tower-stat" title="포탑 내구도 (0이 되면 패배)">
+          <span class="stat-icon">🏰</span>
+          <div class="bar-wrap">
+            <div class="bar-label">
+              <span>포탑 체력</span>
+              <span id="tower-hp-text">1000 / 1000</span>
+            </div>
+            <div class="progress-bar">
+              <div id="tower-hp-bar" class="progress-fill tower-fill" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stat-pill hero-stat" title="암흑기사 체력">
+          <span class="stat-icon">⚔️</span>
+          <div class="bar-wrap">
+            <div class="bar-label">
+              <span>암흑기사</span>
+              <span id="hero-hp-text">240 / 240</span>
+            </div>
+            <div class="progress-bar">
+              <div id="hero-hp-bar" class="progress-fill hero-fill" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group center">
+        <div class="wave-badge">
+          <span class="wave-label">WAVE</span>
+          <span id="wave-num">1 / 20</span>
+        </div>
+        <div id="wave-status" class="wave-status">준비 중...</div>
+        <button id="btn-next-wave" class="action-btn pulse hidden">다음 웨이브 [Space]</button>
+      </div>
+
+      <div class="hud-group right">
+        <div class="currency-pill gold-pill" title="골드 (터렛 설치 & 무기 강화 & 아이템 구매)">
+          <span class="coin-dot"></span>
+          <span id="gold-text">160</span>
+          <span class="unit">G</span>
+        </div>
+        <div class="currency-pill kill-pill" title="처치한 적 수">
+          <span>💀</span>
+          <span id="kill-text">0</span>
+        </div>
+        <button id="btn-speed" class="icon-btn" title="게임 속도 전환 (1x / 2x)">⏩ 1x</button>
+        <button id="btn-touch-toggle" class="icon-btn" title="모바일 조이스틱 켜기/끄기">🕹️</button>
+        <button id="btn-upgrade" class="icon-btn" title="무기/포탑 강화 [U]">⚒️ 강화</button>
+        <button id="btn-pause" class="icon-btn" title="일시정지 [P]">⏸️</button>
+        <button id="btn-mute" class="icon-btn" title="소리 켜기/끄기 [M]">🔊</button>
+      </div>
+    </header>
+
+    <!-- Boss HP Bar (shown during boss waves) -->
+    <div id="boss-hud" class="hidden">
+      <div class="boss-title">💀 <span id="boss-name">거대 좀비 군주</span></div>
+      <div class="boss-bar-track">
+        <div id="boss-hp-bar" class="boss-bar-fill"></div>
+      </div>
+    </div>
+
+    <!-- Buff Banner (Strength Potion Active) -->
+    <div id="buff-banner" class="hidden">
+      ⚡ 힘 포션 활성화! 공격력 2배 · 공속/이속 증가 (<span id="buff-timer">10.0</span>s)
+    </div>
+
+    <!-- Ultimate Storm Active Banner -->
+    <div id="ult-banner" class="hidden">
+      🌩️ 필살기 발동 중! 전기 보호막 · 감전 & 미사일 폭격 (<span id="ult-timer">20.0</span>s)
+    </div>
+
+    <!-- Main Battlefield Canvas -->
+    <main id="canvas-stage">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Mobile Virtual Joystick & Quick Action Pad -->
+      <div id="mobile-controls" class="hidden">
+        <div id="joystick-zone" aria-label="이동 조이스틱">
+          <div id="joystick-base">
+            <div id="joystick-knob"></div>
+          </div>
+        </div>
+        <div id="mobile-action-pad">
+          <button id="m-btn-ult" class="m-fab m-ult" type="button">
+            <span>⚡</span>
+            <small id="m-ult-label">필살기</small>
+          </button>
+          <div class="m-sub-row">
+            <button id="m-btn-grenade" class="m-fab m-mini" type="button">💣<small id="m-cnt-grenade">3</small></button>
+            <button id="m-btn-heal" class="m-fab m-mini" type="button">❤️<small id="m-cnt-heal">2</small></button>
+            <button id="m-btn-power" class="m-fab m-mini" type="button">💪<small id="m-cnt-power">2</small></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating Build / Selection Tooltip -->
+      <div id="mode-banner" class="hidden">
+        <span id="mode-banner-text">터렛 배치 모드</span>
+        <button id="btn-cancel-mode" class="mini-btn">취소 [ESC]</button>
+      </div>
+
+      <!-- Selected Turret Popover -->
+      <div id="turret-panel" class="floating-card hidden">
+        <div class="turret-panel-head">
+          <strong id="tp-title">화살 터렛 Lv.1</strong>
+          <button id="tp-close" class="mini-close">✕</button>
+        </div>
+        <div id="tp-stats" class="turret-panel-stats">공격력 18 · 사거리 210</div>
+        <div class="turret-panel-actions">
+          <button id="tp-upgrade" class="mini-action primary">강화 (70G)</button>
+          <button id="tp-sell" class="mini-action danger">판매 (+40G)</button>
+        </div>
+      </div>
+
+      <!-- Title Overlay -->
+      <div id="overlay-title" class="overlay">
+        <div class="modal title-modal">
+          <div class="emblem-preview">
+            <canvas id="emblem-canvas" width="160" height="160"></canvas>
+          </div>
+          <p class="subtitle">FINAL BOSS · WAVE 20 킹고블린 강림</p>
+          <h1>암흑기사 디펜스</h1>
+          <p class="desc">
+            북쪽 협곡 <strong>「좀비 오는 곳」</strong>에서 밀려오는 <strong>20 웨이브</strong>의 좀비 군단과<br />
+            최종 보스 <strong>「킹고블린」</strong>으로부터 남쪽의 <strong>포탑</strong>을 지켜내세요!
+          </p>
+
+          <div class="feature-grid">
+            <div class="feat">
+              <span class="feat-title">⚔️ 10가지 무기 [1~0]</span>
+              <span class="feat-sub">검·방패·창·활·쿠나이·화염방사기·해머·개틀링·레이저·건틀렛</span>
+            </div>
+            <div class="feat">
+              <span class="feat-title">🏹 2가지 터렛 [Q, E]</span>
+              <span class="feat-sub">화살 터렛 · 쌍열 대포</span>
+            </div>
+            <div class="feat">
+              <span class="feat-title">⚡ 필살기 & 포션 [Space/X, F, R, T]</span>
+              <span class="feat-sub">점프 감전+미사일 · 수류탄 · 회복/힘 포션</span>
+            </div>
+            <div class="feat">
+              <span class="feat-title">🎮 PC · 모바일 지원</span>
+              <span class="feat-sub">방향키/WASD 또는 화면 조이스틱 · 자동 공격!</span>
+            </div>
+          </div>
+
+          <div class="modal-buttons">
+            <button id="btn-start" class="primary-btn">전투 시작</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Upgrade Modal -->
+      <div id="overlay-upgrade" class="overlay hidden">
+        <div class="modal upgrade-modal">
+          <div class="modal-header">
+            <h2>⚒️ 대장간 & 상점</h2>
+            <div class="modal-gold">보유 골드: <strong id="shop-gold">0</strong> G</div>
+            <button id="btn-close-upgrade" class="close-x">✕</button>
+          </div>
+          <div class="shop-sections">
+            <div class="shop-col">
+              <h3>무기 강화</h3>
+              <div id="weapon-upgrade-list" class="shop-list"></div>
+            </div>
+            <div class="shop-col">
+              <h3>포탑 & 아이템 보급</h3>
+              <div id="supply-list" class="shop-list"></div>
+            </div>
+          </div>
+          <div class="modal-footer-hint">단축키 [U] 또는 [ESC]로 닫고 전투로 돌아갑니다.</div>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="overlay-pause" class="overlay hidden">
+        <div class="modal small-modal">
+          <h2>일시정지</h2>
+          <div class="controls-help">
+            <div><kbd>방향키</kbd> / <kbd>W A S D</kbd> 암흑기사 이동</div>
+            <div><kbd>자동 공격</kbd> 무기 선택 시 가까운 몬스터 자동 조준 & 공격</div>
+            <div><kbd>1</kbd>~<kbd>0</kbd> 무기 전환 (검/방패/창/활/쿠나이/화염/해머/개틀링/레이저/건틀렛)</div>
+            <div><kbd>Q</kbd> 화살 터렛 · <kbd>E</kbd> 대포 설치 (클릭으로 배치)</div>
+            <div><kbd>Space</kbd> / <kbd>X</kbd> ⚡ 필살기 점프 (전원 감전 + 미사일 폭격, 아군 무피해)</div>
+            <div><kbd>F</kbd> 가까운 적에게 수류탄 · <kbd>R</kbd> 회복 · <kbd>T</kbd> 힘 포션</div>
+            <div><kbd>U</kbd> 대장간 강화 & 상점 · <kbd>Space</kbd> (대기 중) 다음 웨이브</div>
+          </div>
+          <div class="modal-buttons">
+            <button id="btn-resume" class="primary-btn">계속하기</button>
+            <button id="btn-restart-pause" class="secondary-btn">처음부터</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- End Overlay (Victory / Game Over) -->
+      <div id="overlay-end" class="overlay hidden">
+        <div class="modal small-modal">
+          <div id="end-badge" class="end-badge">VICTORY</div>
+          <h2 id="end-title">포탑을 지켜냈습니다!</h2>
+          <p id="end-desc" class="desc"></p>
+          <div class="end-stats">
+            <div><span>도달 웨이브</span><strong id="end-wave">10</strong></div>
+            <div><span>처치 좀비</span><strong id="end-kills">0</strong></div>
+            <div><span>획득 골드</span><strong id="end-gold">0 G</strong></div>
+          </div>
+          <div class="modal-buttons">
+            <button id="btn-endless" class="primary-btn hidden">무한 모드 계속하기</button>
+            <button id="btn-restart" class="primary-btn">다시 도전하기</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Action Bar: Weapons, Turrets, Bomb, Potions -->
+    <footer id="bottom-hud" class="hud-panel">
+      <section class="dock-section">
+        <div class="dock-label">무기</div>
+        <div class="slot-row" id="weapon-slots">
+          <!-- Populated by JS with crisp SVG icons -->
+        </div>
+      </section>
+
+      <div class="dock-divider"></div>
+
+      <section class="dock-section">
+        <div class="dock-label">터렛</div>
+        <div class="slot-row" id="turret-slots"></div>
+      </section>
+
+      <div class="dock-divider"></div>
+
+      <section class="dock-section">
+        <div class="dock-label">필살기 · 폭탄 · 포션</div>
+        <div class="slot-row" id="item-slots"></div>
+      </section>
+    </footer>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
