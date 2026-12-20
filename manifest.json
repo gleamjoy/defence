@@ -1,0 +1,8 @@
+{
+  "name": "암흑기사 디펜스",
+  "short_name": "암흑기사",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "background_color": "#0c0e14",
+  "theme_color": "#0c0e14"
+}

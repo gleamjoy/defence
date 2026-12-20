@@ -4,7 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="암흑기사 디펜스" />
   <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0c0e14" />
+  <link rel="manifest" href="manifest.json" />
   <title>암흑기사 디펜스 (Dark Knight Defense)</title>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -61,6 +65,7 @@
         </div>
         <button id="btn-speed" class="icon-btn" title="게임 속도 전환 (1x / 2x)">⏩ 1x</button>
         <button id="btn-touch-toggle" class="icon-btn" title="모바일 조이스틱 켜기/끄기">🕹️</button>
+        <button id="btn-fullscreen" class="icon-btn" title="전체화면 켜기/끄기">⛶</button>
         <button id="btn-upgrade" class="icon-btn" title="무기/포탑 강화 [U]">⚒️ 강화</button>
         <button id="btn-pause" class="icon-btn" title="일시정지 [P]">⏸️</button>
         <button id="btn-mute" class="icon-btn" title="소리 켜기/끄기 [M]">🔊</button>
@@ -115,6 +120,9 @@
         <button id="btn-cancel-mode" class="mini-btn">취소 [ESC]</button>
       </div>
 
+      <!-- Toast Notification (e.g. iOS Fullscreen Tip) -->
+      <div id="toast-banner" class="hidden"></div>
+
       <!-- Selected Turret Popover -->
       <div id="turret-panel" class="floating-card hidden">
         <div class="turret-panel-head">
@@ -162,6 +170,7 @@
 
           <div class="modal-buttons">
             <button id="btn-start" class="primary-btn">전투 시작</button>
+            <button id="btn-title-fullscreen" class="secondary-btn" type="button">⛶ 전체화면</button>
           </div>
         </div>
       </div>
