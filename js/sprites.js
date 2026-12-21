@@ -1245,8 +1245,8 @@ window.Sprites = (() => {
     const bob = beamState !== 'idle' ? Math.sin(time * 32) * 1.1 : Math.sin(walk) * 2.1;
     ctx.translate(0, bob);
 
-    const skin = hitFlash > 0 ? '#ffffff' : (phase2 ? '#4d7c0f' : '#65a30d');
-    const skinDark = hitFlash > 0 ? '#fecaca' : '#365314';
+    const skin = hitFlash > 0 ? '#ffffff' : (phase2 ? '#6b7280' : '#9ca3af');
+    const skinDark = hitFlash > 0 ? '#fecaca' : '#64748b';
 
     // Thick stomp legs & heavy bolted iron boots
     const legL = beamState !== 'idle' ? 0 : Math.sin(walk) * 2.8;
@@ -1270,7 +1270,7 @@ window.Sprites = (() => {
       ctx.rotate(side * (beamState !== 'idle' ? -0.22 : 0.14) + side * armSwing * 0.04);
       // Huge bicep/forearm
       ctx.fillStyle = skin;
-      ctx.strokeStyle = '#1a2e05';
+      ctx.strokeStyle = '#1f2937';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.roundRect(-5.5, -5, 11, 21, 5);
@@ -1371,7 +1371,7 @@ window.Sprites = (() => {
 
     // Iconic flat-topped square Frankenstein Monster Head!
     ctx.fillStyle = skin;
-    ctx.strokeStyle = '#1a2e05';
+    ctx.strokeStyle = '#1f2937';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.roundRect(-11.5, -28, 23, 18.5, 3);
@@ -1408,7 +1408,7 @@ window.Sprites = (() => {
     ctx.fillStyle = beamState !== 'idle' ? '#67e8f9' : (phase2 ? '#ff1e56' : '#fef08a');
     ctx.fillRect(-7.5, -18, 5, 2.8);
     ctx.fillRect(2.5, -18, 5, 2.8);
-    ctx.strokeStyle = '#14532d';
+    ctx.strokeStyle = '#1f2937';
     ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.moveTo(-9, -19);
