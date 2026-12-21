@@ -1923,6 +1923,25 @@ window.Sprites = (() => {
       ctx.beginPath();
       ctx.arc(6, 0, 2, 0, Math.PI * 2);
       ctx.fill();
+    } else if (p.kind === 'towerBolt') {
+      // Glowing sapphire-blue arcane bolt fired by the Main Stone Tower (포탑)!
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-11, 0);
+      ctx.lineTo(7, 0);
+      ctx.stroke();
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-8, 0);
+      ctx.lineTo(9, 0);
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(8, 0, 3.2, 0, Math.PI * 2);
+      ctx.fill();
     } else if (p.kind === 'darkSlash') {
       // Frankenstein Bio-Electric Shockwave Blast!
       ctx.strokeStyle = p.phase2 ? '#ef4444' : '#4ade80';

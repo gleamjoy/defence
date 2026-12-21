@@ -130,11 +130,11 @@
       icon: 'arrowTurret',
       cost: 60,
       levels: [
-        { dmg: 18, range: 235, cooldown: 0.56, upgCost: 75 },
-        { dmg: 30, range: 260, cooldown: 0.46, upgCost: 120 },
-        { dmg: 44, range: 285, cooldown: 0.38, upgCost: 190 },
-        { dmg: 64, range: 310, cooldown: 0.33, upgCost: 280 },
-        { dmg: 92, range: 340, cooldown: 0.28, upgCost: null }
+        { dmg: 22, range: 245, cooldown: 0.52, upgCost: 75 },
+        { dmg: 36, range: 270, cooldown: 0.43, upgCost: 120 },
+        { dmg: 54, range: 295, cooldown: 0.36, upgCost: 190 },
+        { dmg: 78, range: 320, cooldown: 0.31, upgCost: 280 },
+        { dmg: 112, range: 350, cooldown: 0.26, upgCost: null }
       ]
     },
     cannon: {
@@ -144,11 +144,11 @@
       icon: 'cannonTurret',
       cost: 110,
       levels: [
-        { dmg: 42, range: 255, cooldown: 1.55, splash: 66, upgCost: 115 },
-        { dmg: 70, range: 280, cooldown: 1.35, splash: 78, upgCost: 180 },
-        { dmg: 108, range: 305, cooldown: 1.18, splash: 90, upgCost: 270 },
-        { dmg: 158, range: 330, cooldown: 1.04, splash: 102, upgCost: 390 },
-        { dmg: 230, range: 355, cooldown: 0.92, splash: 118, upgCost: null }
+        { dmg: 52, range: 260, cooldown: 1.48, splash: 70, upgCost: 115 },
+        { dmg: 86, range: 285, cooldown: 1.28, splash: 82, upgCost: 180 },
+        { dmg: 130, range: 310, cooldown: 1.12, splash: 94, upgCost: 270 },
+        { dmg: 190, range: 335, cooldown: 0.98, splash: 108, upgCost: 390 },
+        { dmg: 275, range: 360, cooldown: 0.86, splash: 124, upgCost: null }
       ]
     }
   };
@@ -260,9 +260,11 @@
         x: WORLD_W * 0.5,
         y: WORLD_H - 64,
         r: 44,
-        hp: 1000,
-        maxHp: 1000,
+        hp: 2000,
+        maxHp: 2000,
         armorLv: 1,
+        fireTimer: 0,
+        range: 310,
         hitFlash: 0
       },
 
@@ -618,14 +620,14 @@
       {
         id: 'repair',
         title: `포탑 긴급 수리 (${Math.ceil(state.tower.hp)}/${state.tower.maxHp})`,
-        desc: '포탑 체력 +250 즉시 복구',
+        desc: '포탑 체력 +450 즉시 복구',
         cost: repairCost,
         disabled: state.gold < repairCost || state.tower.hp >= state.tower.maxHp
       },
       {
         id: 'towerMax',
-        title: `포탑 성벽 증축 (Lv.${state.tower.armorLv}${towerMaxed ? ' MAX' : ''})`,
-        desc: '포탑 최대 체력 +250 증가 및 즉시 회복',
+        title: `포탑 성벽 & 화력 강화 (Lv.${state.tower.armorLv}${towerMaxed ? ' MAX' : ''})`,
+        desc: '포탑 최대 체력 +400 · 포탑 자동 방어탄 공격력/연사력 증가',
         cost: towerUpgCost,
         disabled: towerMaxed || state.gold < towerUpgCost,
         maxed: towerMaxed
@@ -677,15 +679,15 @@
           SFX.coin();
         } else if (id === 'repair' && state.gold >= 45 && state.tower.hp < state.tower.maxHp) {
           state.gold -= 45;
-          state.tower.hp = Math.min(state.tower.maxHp, state.tower.hp + 250);
+          state.tower.hp = Math.min(state.tower.maxHp, state.tower.hp + 450);
           SFX.heal();
         } else if (id === 'towerMax' && state.tower.armorLv < 10) {
           const cost = 90 + (state.tower.armorLv - 1) * 85;
           if (state.gold >= cost) {
             state.gold -= cost;
             state.tower.armorLv++;
-            state.tower.maxHp += 250;
-            state.tower.hp = Math.min(state.tower.maxHp, state.tower.hp + 250);
+            state.tower.maxHp += 400;
+            state.tower.hp = Math.min(state.tower.maxHp, state.tower.hp + 400);
             SFX.build();
           }
         }
@@ -1111,11 +1113,11 @@
       armored:      { r: 18, hp: 145,    speed: 35, dmg: 20,  gold: 22 },
       venom:        { r: 15, hp: 80,     speed: 62, dmg: 16,  gold: 19 },
       boss:         { r: 32, hp: 380,    speed: 26, dmg: 22,  gold: 150 },
-      frankenstein: { r: 44, hp: 100000, speed: 27, dmg: 189, gold: 2000 }
+      frankenstein: { r: 44, hp: 10000, speed: 27, dmg: 189, gold: 2000 }
     };
     const p = presets[type] || presets.walker;
-    // Frankenstein Zombie Final Boss: 100,000 HP & 189 brute-force damage + Mega Electric Beam!
-    const hp = type === 'frankenstein' ? 100000 : Math.round(p.hp * scale);
+    // Frankenstein Zombie Final Boss: 10,000 HP & 189 brute-force damage + Mega Electric Beam!
+    const hp = type === 'frankenstein' ? 10000 : Math.round(p.hp * scale);
     const dmg = type === 'frankenstein' ? 189 : Math.round(p.dmg * (1 + (state.wave - 1) * 0.055));
 
     state.zombies.push({
@@ -1641,6 +1643,46 @@
     if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 28);
     if (state.tower.hitFlash > 0) state.tower.hitFlash = Math.max(0, state.tower.hitFlash - dt);
 
+    // 0. Main Tower (포탑) Passive Self-Repair & Auto Arcane Defense Bolts!
+    if (state.tower.hp < state.tower.maxHp) {
+      state.tower.hp = Math.min(state.tower.maxHp, state.tower.hp + (4 + state.tower.armorLv * 1.2) * dt);
+    }
+    state.tower.fireTimer = Math.max(0, state.tower.fireTimer - dt);
+    if (state.tower.fireTimer <= 0 && state.zombies.length > 0) {
+      let bestTarget = null;
+      let bestScore = -Infinity;
+      const tRange = state.tower.range + (state.tower.armorLv - 1) * 14;
+      for (const z of state.zombies) {
+        if (z.hp <= 0) continue;
+        const d = Math.hypot(z.x - state.tower.x, z.y - state.tower.y);
+        if (d <= tRange) {
+          const score = z.y + (z.type === 'frankenstein' ? 100 : 0);
+          if (score > bestScore) {
+            bestScore = score;
+            bestTarget = z;
+          }
+        }
+      }
+      if (bestTarget) {
+        const a = Math.atan2(bestTarget.y - (state.tower.y - 8), bestTarget.x - state.tower.x);
+        const boltDmg = 32 + (state.tower.armorLv - 1) * 18;
+        state.tower.fireTimer = Math.max(0.28, 0.68 - (state.tower.armorLv - 1) * 0.045);
+        SFX.bow();
+        state.projectiles.push({
+          kind: 'towerBolt',
+          x: state.tower.x,
+          y: state.tower.y - 8,
+          vx: Math.cos(a) * 650,
+          vy: Math.sin(a) * 650,
+          angle: a,
+          dmg: boltDmg,
+          life: 0.85,
+          pierce: state.tower.armorLv >= 4 ? 1 : 0,
+          hitIds: new Set()
+        });
+      }
+    }
+
     // 1. Wave Spawner & Intermission
     if (state.waveActive) {
       if (state.spawnQueue.length > 0) {
@@ -2078,7 +2120,7 @@
             const bx2 = z.x + Math.cos(z.beamAngle) * 760;
             const by2 = z.y + Math.sin(z.beamAngle) * 760;
             const beamHalfW = z.phase2 ? 26 : 20;
-            const tickDmg = Math.round(z.dmg * 0.35);
+            const tickDmg = Math.round(z.dmg * 0.25);
 
             // Check Hero hit by Mega Beam
             if (!h.dead && h.jumpZ <= 12) {
