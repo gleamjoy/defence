@@ -132,6 +132,15 @@ window.SFX = (() => {
     missileFall() {
       playTone(620, 210, 0.22, 'sine', 0.07);
     },
+    bossCharge() {
+      playTone(140, 620, 0.45, 'sawtooth', 0.11);
+      playTone(280, 960, 0.45, 'sine', 0.08, 0.05);
+    },
+    bossBeam() {
+      playNoise(0.32, 0.22, 1600);
+      playTone(110, 82, 0.32, 'sawtooth', 0.16);
+      playTone(520, 440, 0.28, 'square', 0.08);
+    },
     cannon() {
       playNoise(0.28, 0.25, 420);
       playTone(145, 36, 0.26, 'sawtooth', 0.2);

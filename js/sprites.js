@@ -1198,232 +1198,239 @@ window.Sprites = (() => {
   }
 
   /* =========================================================
-   * 4C. FINAL BOSS: 킹고블린 (King Goblin — WAVE 20 FINAL BOSS!)
-   *     Hulking Goblin Monarch with jeweled golden crown, pointy ears,
-   *     royal crimson fur cloak, spiked pauldrons & huge spiked war club!
+   * 4C. FINAL BOSS: 프랑켄슈타인 좀비 (Frankenstein Zombie — WAVE 20 FINAL BOSS!)
+   *     Hulking stitched musclebound undead monster with sparking neck bolts,
+   *     iron wrist shackles, glowing chest reactor & MEGA ELECTRIC BEAM!
    * ========================================================= */
-  function drawKingGoblin(ctx, unit, time) {
+  function drawFrankensteinBoss(ctx, unit, time) {
     const {
-      x, y, hitFlash = 0, walkOffset = 0, phase2 = false, shieldGuard = 0, stunTimer = 0
+      x, y, hitFlash = 0, walkOffset = 0, phase2 = false, shieldGuard = 0,
+      stunTimer = 0, beamState = 'idle', beamAngle = Math.PI / 2, beamTimer = 0
     } = unit;
 
     ctx.save();
     ctx.translate(x, y);
 
-    const scale = 1.65;
+    const scale = 1.82;
     ctx.scale(scale, scale);
 
-    // Menacing royal boss aura ring under feet
+    // Crackling bio-electric aura ring under feet
     ctx.save();
-    ctx.rotate(time * (phase2 ? 1.5 : 0.55));
-    const glow = ctx.createRadialGradient(0, 2, 10, 0, 2, 46);
-    glow.addColorStop(0, phase2 ? 'rgba(239, 68, 68, 0.36)' : 'rgba(245, 158, 11, 0.28)');
+    ctx.rotate(time * (phase2 ? 1.6 : 0.6));
+    const glow = ctx.createRadialGradient(0, 2, 10, 0, 2, 50);
+    glow.addColorStop(0, phase2 ? 'rgba(239, 68, 68, 0.38)' : 'rgba(74, 222, 128, 0.32)');
+    glow.addColorStop(0.6, phase2 ? 'rgba(168, 85, 247, 0.2)' : 'rgba(34, 211, 238, 0.18)');
     glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(0, 2, 46, 0, Math.PI * 2);
+    ctx.arc(0, 2, 50, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = phase2 ? 'rgba(248, 113, 113, 0.85)' : 'rgba(250, 204, 21, 0.72)';
+    ctx.strokeStyle = phase2 ? 'rgba(248, 113, 113, 0.85)' : 'rgba(74, 222, 128, 0.78)';
     ctx.lineWidth = 1.6;
     ctx.setLineDash([7, 4]);
     ctx.beginPath();
-    ctx.arc(0, 2, 34, 0, Math.PI * 2);
+    ctx.arc(0, 2, 36, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
 
     // Heavy ground shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.56)';
     ctx.beginPath();
-    ctx.ellipse(0, 24, 24, 8, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 25, 27, 9, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const walk = time * (phase2 ? 7.5 : 5.2) + walkOffset;
-    const bob = Math.sin(walk) * 2;
+    const walk = time * (phase2 ? 6.8 : 4.6) + walkOffset;
+    const bob = beamState !== 'idle' ? Math.sin(time * 32) * 1.1 : Math.sin(walk) * 2.1;
     ctx.translate(0, bob);
 
-    // Royal crimson cape with white fur trim
-    const capeSway = Math.sin(time * 5 + walkOffset) * 3;
-    ctx.fillStyle = hitFlash > 0 ? '#fecaca' : '#991b1b';
-    ctx.strokeStyle = '#fde047';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(-14, -7);
-    ctx.quadraticCurveTo(-28, 4, -24 + capeSway, 22);
-    ctx.lineTo(24 + capeSway, 22);
-    ctx.quadraticCurveTo(28, 4, 14, -7);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    const skin = hitFlash > 0 ? '#ffffff' : (phase2 ? '#4d7c0f' : '#65a30d');
+    const skinDark = hitFlash > 0 ? '#fecaca' : '#365314';
 
-    // Fur collar across shoulders
-    ctx.fillStyle = '#f1f5f9';
-    ctx.beginPath();
-    ctx.ellipse(0, -7, 17, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Hulking Goblin King torso & armored belly
-    const skin = hitFlash > 0 ? '#ffffff' : (phase2 ? '#4d7c0f' : '#22c55e');
-    ctx.fillStyle = hitFlash > 0 ? '#fecaca' : '#3f3f46';
-    ctx.strokeStyle = '#18181b';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.roundRect(-14, -6, 28, 22, 7);
-    ctx.fill();
-    ctx.stroke();
-
-    // Golden royal belt buckle
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(-14, 7, 28, 5);
-    ctx.fillStyle = '#facc15';
-    ctx.strokeStyle = '#fef08a';
-    ctx.lineWidth = 1;
-    ctx.fillRect(-5, 6.2, 10, 6.5);
-    ctx.strokeRect(-5, 6.2, 10, 6.5);
-
-    // Spiked iron shoulder pauldrons
-    ctx.fillStyle = '#475569';
+    // Thick stomp legs & heavy bolted iron boots
+    const legL = beamState !== 'idle' ? 0 : Math.sin(walk) * 2.8;
+    const legR = beamState !== 'idle' ? 0 : -Math.sin(walk) * 2.8;
+    ctx.fillStyle = '#27272a';
+    ctx.fillRect(-13, 14 + legL * 0.35, 9, 9);
+    ctx.fillRect(4, 14 + legR * 0.35, 9, 9);
+    ctx.fillStyle = '#52525b';
     ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = 1;
+    ctx.fillRect(-14.5, 21 + legL * 0.35, 11.5, 4.5);
+    ctx.strokeRect(-14.5, 21 + legL * 0.35, 11.5, 4.5);
+    ctx.fillRect(3, 21 + legR * 0.35, 11.5, 4.5);
+    ctx.strokeRect(3, 21 + legR * 0.35, 11.5, 4.5);
+
+    // Massive muscular arms with iron wrist shackles & huge fists!
+    const armSwing = beamState !== 'idle' ? -4 : Math.sin(walk) * 3.5;
     for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(side * 19, -2);
+      ctx.rotate(side * (beamState !== 'idle' ? -0.22 : 0.14) + side * armSwing * 0.04);
+      // Huge bicep/forearm
+      ctx.fillStyle = skin;
+      ctx.strokeStyle = '#1a2e05';
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.arc(side * 15, -3, 6.5, 0, Math.PI * 2);
+      ctx.roundRect(-5.5, -5, 11, 21, 5);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#e2e8f0';
+      // Stitch scar on arm
+      ctx.strokeStyle = '#18181b';
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(side * 16, -8);
-      ctx.lineTo(side * 22, -13);
-      ctx.lineTo(side * 19, -4);
-      ctx.closePath();
-      ctx.fill();
+      ctx.moveTo(-3.5, 3);
+      ctx.lineTo(3.5, 5);
+      ctx.stroke();
+      // Iron shackle cuff
       ctx.fillStyle = '#475569';
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.fillRect(-6, 10, 12, 4);
+      ctx.strokeRect(-6, 10, 12, 4);
+      // Enormous fist
+      ctx.fillStyle = skinDark;
+      ctx.beginPath();
+      ctx.arc(0, 17, 6.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     }
 
-    // Thick goblin legs
-    const legL = Math.sin(walk) * 2.6;
-    const legR = -Math.sin(walk) * 2.6;
-    ctx.fillStyle = skin;
-    ctx.fillRect(-10, 15 + legL * 0.35, 7, 8);
-    ctx.fillRect(3, 15 + legR * 0.35, 7, 8);
-    ctx.fillStyle = '#292524';
-    ctx.fillRect(-11, 21 + legL * 0.35, 9, 4);
-    ctx.fillRect(2, 21 + legR * 0.35, 9, 4);
-
-    // Long pointy goblin ears!
-    ctx.fillStyle = skin;
-    ctx.strokeStyle = '#14532d';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(-9, -14);
-    ctx.lineTo(-24, -19);
-    ctx.lineTo(-10, -9);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(9, -14);
-    ctx.lineTo(24, -19);
-    ctx.lineTo(10, -9);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Goblin King head
-    ctx.fillStyle = skin;
-    ctx.beginPath();
-    ctx.ellipse(0, -13, 11.5, 9.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Fierce glowing eyes + angry brows
-    ctx.fillStyle = phase2 ? '#ff1e56' : '#facc15';
-    ctx.beginPath();
-    ctx.arc(-4.2, -14, 2.3, 0, Math.PI * 2);
-    ctx.arc(4.2, -14, 2.3, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#14532d';
+    // Broad muscular torso + torn dark armored vest
+    ctx.fillStyle = hitFlash > 0 ? '#fecaca' : '#1f2937';
+    ctx.strokeStyle = '#09090b';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(-7.5, -17);
-    ctx.lineTo(-1.5, -15);
-    ctx.moveTo(7.5, -17);
-    ctx.lineTo(1.5, -15);
-    ctx.stroke();
-
-    // Fanged goblin grin
-    ctx.fillStyle = '#18181b';
-    ctx.beginPath();
-    ctx.roundRect(-6, -9.5, 12, 4, 1.5);
-    ctx.fill();
-    ctx.fillStyle = '#f8fafc';
-    ctx.beginPath();
-    ctx.moveTo(-4.5, -9.5);
-    ctx.lineTo(-3, -6.5);
-    ctx.lineTo(-1.5, -9.5);
-    ctx.moveTo(4.5, -9.5);
-    ctx.lineTo(3, -6.5);
-    ctx.lineTo(1.5, -9.5);
-    ctx.fill();
-
-    // Jeweled Golden King's Crown!
-    ctx.fillStyle = '#facc15';
-    ctx.strokeStyle = '#a16207';
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.moveTo(-10, -20);
-    ctx.lineTo(-11, -30);
-    ctx.lineTo(-5, -24.5);
-    ctx.lineTo(0, -33);
-    ctx.lineTo(5, -24.5);
-    ctx.lineTo(11, -30);
-    ctx.lineTo(10, -20);
+    ctx.moveTo(-19, -9);
+    ctx.lineTo(19, -9);
+    ctx.lineTo(15, 16);
+    ctx.lineTo(-15, 16);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    // Crown jewels (ruby & emerald)
-    ctx.fillStyle = '#ef4444';
+
+    // Exposed muscular stitched chest core
+    ctx.fillStyle = skin;
     ctx.beginPath();
-    ctx.arc(0, -24, 2.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#38bdf8';
-    ctx.beginPath();
-    ctx.arc(-6, -22.5, 1.5, 0, Math.PI * 2);
-    ctx.arc(6, -22.5, 1.5, 0, Math.PI * 2);
+    ctx.moveTo(-11, -8);
+    ctx.lineTo(11, -8);
+    ctx.lineTo(8, 10);
+    ctx.lineTo(-8, 10);
+    ctx.closePath();
     ctx.fill();
 
-    // Giant Spiked Golden War Club in right hand!
-    ctx.save();
-    ctx.translate(16, 4);
-    ctx.rotate(Math.sin(walk) * 0.25 + 0.35);
-    ctx.fillStyle = '#92400e';
-    ctx.strokeStyle = '#fde047';
+    // Glowing Bio-Electric Beam Reactor Core on chest!
+    const corePulse = beamState === 'charging'
+      ? 6.5 + Math.sin(time * 40) * 2
+      : (beamState === 'firing' ? 7.5 : 4.2 + Math.sin(time * 8) * 0.8);
+    ctx.fillStyle = beamState !== 'idle'
+      ? (phase2 ? '#f87171' : '#67e8f9')
+      : (phase2 ? '#ef4444' : '#4ade80');
+    ctx.beginPath();
+    ctx.arc(0, 1, corePulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(0, 1, corePulse * 0.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Heavy iron chest straps & shoulder plates
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-16, -8);
+    ctx.lineTo(14, 14);
+    ctx.moveTo(16, -8);
+    ctx.lineTo(-14, 14);
+    ctx.stroke();
+
+    // Twin iconic sparking STEEL NECK BOLTS!
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = '#94a3b8';
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.1;
+      ctx.fillRect(side === -1 ? -19 : 10, -14.5, 9, 4.2);
+      ctx.strokeRect(side === -1 ? -19 : 10, -14.5, 9, 4.2);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(side === -1 ? -21 : 17.5, -16, 3.5, 7.2);
+
+      // Electric sparks jumping off the neck bolts!
+      const boltSpark = beamState !== 'idle' || Math.sin(time * 18 + side * 3) > 0.2;
+      if (boltSpark) {
+        ctx.strokeStyle = phase2 ? '#fca5a5' : '#67e8f9';
+        ctx.lineWidth = 1.5;
+        const bx = side * 20;
+        ctx.beginPath();
+        ctx.moveTo(bx, -12.5);
+        ctx.lineTo(bx + side * 5, -18 + Math.sin(time * 45 + side) * 3);
+        ctx.lineTo(bx + side * 2, -23);
+        ctx.stroke();
+      }
+    }
+
+    // Iconic flat-topped square Frankenstein Monster Head!
+    ctx.fillStyle = skin;
+    ctx.strokeStyle = '#1a2e05';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(-11.5, -28, 23, 18.5, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    // Flat dark jagged hair cap
+    ctx.fillStyle = '#111827';
+    ctx.beginPath();
+    ctx.moveTo(-11.8, -28.5);
+    ctx.lineTo(11.8, -28.5);
+    ctx.lineTo(11.5, -23.5);
+    ctx.lineTo(7, -25.5);
+    ctx.lineTo(3, -23);
+    ctx.lineTo(-1, -25.5);
+    ctx.lineTo(-6, -23);
+    ctx.lineTo(-11.5, -24.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Forehead surgical stitch scar!
+    ctx.strokeStyle = '#18181b';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.roundRect(-3, -2, 6, 20, 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#78716c';
-    ctx.beginPath();
-    ctx.ellipse(0, 17, 7.5, 9, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    // Spikes on club
-    ctx.fillStyle = '#fde047';
-    for (const [sx, sy] of [[-8, 14], [8, 14], [-7, 21], [7, 21], [0, 26]]) {
-      ctx.beginPath();
-      ctx.arc(sx, sy, 2, 0, Math.PI * 2);
-      ctx.fill();
+    ctx.moveTo(-8, -21.5);
+    ctx.lineTo(7, -20.5);
+    for (let sx = -6; sx <= 5; sx += 3.5) {
+      ctx.moveTo(sx, -23.2);
+      ctx.lineTo(sx, -19.2);
     }
-    ctx.restore();
+    ctx.stroke();
 
-    // Royal shield barrier
+    // Heavy angry brow & blazing eyes
+    ctx.fillStyle = beamState !== 'idle' ? '#67e8f9' : (phase2 ? '#ff1e56' : '#fef08a');
+    ctx.fillRect(-7.5, -18, 5, 2.8);
+    ctx.fillRect(2.5, -18, 5, 2.8);
+    ctx.strokeStyle = '#14532d';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-9, -19);
+    ctx.lineTo(-1.5, -17.2);
+    ctx.moveTo(9, -19);
+    ctx.lineTo(1.5, -17.2);
+    ctx.stroke();
+
+    // Grim stitched monster jaw
+    ctx.fillStyle = '#18181b';
+    ctx.fillRect(-7, -12.8, 14, 3);
+    ctx.fillStyle = '#e2e8f0';
+    for (let tx = -5.5; tx <= 4.5; tx += 3.2) {
+      ctx.fillRect(tx, -12.6, 1.8, 2.4);
+    }
+
+    // Bio-Electric Guard Aura
     if (shieldGuard > 0) {
-      ctx.strokeStyle = 'rgba(250, 204, 21, 0.9)';
+      ctx.strokeStyle = 'rgba(74, 222, 128, 0.92)';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(0, 2, 29, 0, Math.PI * 2);
+      ctx.arc(0, 0, 32, 0, Math.PI * 2);
       ctx.stroke();
     }
 
@@ -1431,7 +1438,7 @@ window.Sprites = (() => {
       ctx.strokeStyle = '#fde047';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.ellipse(0, -35, 14, 5, time * 5, 0, Math.PI * 2);
+      ctx.ellipse(0, -34, 15, 5, time * 5, 0, Math.PI * 2);
       ctx.stroke();
     }
 
@@ -1439,9 +1446,9 @@ window.Sprites = (() => {
       const f = Math.sin(time * 22) * 2.5;
       ctx.fillStyle = 'rgba(249, 115, 22, 0.72)';
       ctx.beginPath();
-      ctx.moveTo(-14, 10);
-      ctx.quadraticCurveTo(-5, -20 + f, 0, -6);
-      ctx.quadraticCurveTo(6, -22 - f, 14, 10);
+      ctx.moveTo(-15, 10);
+      ctx.quadraticCurveTo(-5, -22 + f, 0, -6);
+      ctx.quadraticCurveTo(6, -24 - f, 15, 10);
       ctx.closePath();
       ctx.fill();
     }
@@ -1452,19 +1459,101 @@ window.Sprites = (() => {
       for (let b = 0; b < 3; b++) {
         const a = time * 14 + b * 2.1;
         ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * 18, Math.sin(a) * 18);
-        ctx.lineTo(Math.cos(a + 0.5) * 6, Math.sin(a + 0.5) * 6);
-        ctx.lineTo(Math.cos(a + 1.1) * 20, Math.sin(a + 1.1) * 20);
+        ctx.moveTo(Math.cos(a) * 20, Math.sin(a) * 20);
+        ctx.lineTo(Math.cos(a + 0.5) * 7, Math.sin(a + 0.5) * 7);
+        ctx.lineTo(Math.cos(a + 1.1) * 22, Math.sin(a + 1.1) * 22);
         ctx.stroke();
       }
     }
 
-    ctx.font = '800 8.5px "Pretendard", "Malgun Gothic", sans-serif';
+    ctx.font = '800 8px "Pretendard", "Malgun Gothic", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillStyle = phase2 ? '#fca5a5' : '#fde047';
-    ctx.fillText('👑 킹고블린', 0, 34);
+    ctx.fillStyle = phase2 ? '#fca5a5' : '#86efac';
+    ctx.fillText('⚡ 프랑켄슈타인 좀비', 0, 35);
 
     ctx.restore();
+
+    // Draw Charging Warning Sight Line OR Blazing Mega Electric Beam in World Space!
+    if (beamState === 'charging' || beamState === 'firing') {
+      const len = 760;
+      const sx = x;
+      const sy = y + 2;
+      const ex = sx + Math.cos(beamAngle) * len;
+      const ey = sy + Math.sin(beamAngle) * len;
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      if (beamState === 'charging') {
+        const flash = 0.45 + Math.sin(time * 36) * 0.35;
+        ctx.strokeStyle = phase2
+          ? `rgba(239, 68, 68, ${flash})`
+          : `rgba(74, 222, 128, ${flash})`;
+        ctx.lineWidth = 4;
+        ctx.setLineDash([12, 8]);
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Charging energy orb gathering on chest
+        const chargeR = 14 + Math.sin(time * 30) * 5;
+        ctx.fillStyle = phase2 ? 'rgba(239, 68, 68, 0.55)' : 'rgba(56, 189, 248, 0.55)';
+        ctx.beginPath();
+        ctx.arc(sx, sy, chargeR, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // MEGA BIO-ELECTRIC BEAM FIRING!!
+        const pulse = Math.sin(time * 50) * 5;
+        const outerW = (phase2 ? 46 : 36) + pulse;
+        // Outer glow
+        ctx.strokeStyle = phase2 ? 'rgba(239, 68, 68, 0.42)' : 'rgba(34, 197, 94, 0.42)';
+        ctx.lineWidth = outerW;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+
+        // Electric mid core
+        ctx.strokeStyle = phase2 ? '#f97316' : '#22d3ee';
+        ctx.lineWidth = outerW * 0.48;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+
+        // Blinding white beam heart
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = outerW * 0.2;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+
+        // Crackling lightning zigzag spiraling along the beam!
+        const nx = -Math.sin(beamAngle);
+        const ny = Math.cos(beamAngle);
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        for (let s = 0; s <= 18; s++) {
+          const t = s / 18;
+          const jitter = Math.sin(time * 65 + s * 2.4) * (phase2 ? 18 : 13);
+          const px = sx + (ex - sx) * t + nx * jitter;
+          const py = sy + (ey - sy) * t + ny * jitter;
+          if (s === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        // Origin blast flare
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 18 + pulse * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
   }
 
   /* =========================================================
@@ -1835,14 +1924,14 @@ window.Sprites = (() => {
       ctx.arc(6, 0, 2, 0, Math.PI * 2);
       ctx.fill();
     } else if (p.kind === 'darkSlash') {
-      // King Goblin fiery golden smash shockwave!
-      ctx.strokeStyle = p.phase2 ? '#ef4444' : '#facc15';
+      // Frankenstein Bio-Electric Shockwave Blast!
+      ctx.strokeStyle = p.phase2 ? '#ef4444' : '#4ade80';
       ctx.lineWidth = 5.5;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.arc(-4, 0, 15, -1.1, 1.1);
       ctx.stroke();
-      ctx.strokeStyle = '#fef08a';
+      ctx.strokeStyle = '#e0f2fe';
       ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.arc(-2, 0, 14, -0.8, 0.8);
@@ -2017,7 +2106,7 @@ window.Sprites = (() => {
     drawMainTower,
     drawDefenderHero,
     drawDarkKnight,
-    drawKingGoblin,
+    drawFrankensteinBoss,
     drawTurret,
     drawZombie,
     drawProjectile,

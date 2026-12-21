@@ -409,16 +409,16 @@
     ui.goldText.textContent = Math.floor(state.gold);
     ui.killText.textContent = state.kills;
 
-    // Boss HP bar (Final Boss 킹고블린 or Mid-Boss 거대 좀비 군주)
-    const finalBoss = state.zombies.find((z) => z.type === 'kingGoblin');
+    // Boss HP bar (Final Boss 프랑켄슈타인 좀비 or Mid-Boss 거대 좀비 군주)
+    const finalBoss = state.zombies.find((z) => z.type === 'frankenstein');
     const midBoss = state.zombies.find((z) => z.type === 'boss');
     const activeBoss = finalBoss || midBoss;
     if (activeBoss) {
       ui.bossHud.classList.remove('hidden');
-      if (activeBoss.type === 'kingGoblin') {
+      if (activeBoss.type === 'frankenstein') {
         ui.bossName.textContent = activeBoss.phase2
-          ? `🔥 최종 보스: 킹고블린 [폭주! PHASE 2] (${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp})`
-          : `👑 최종 보스: 킹고블린 (FINAL WAVE ${state.wave} · ${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp})`;
+          ? `🔥 최종 보스: 프랑켄슈타인 좀비 [과전류 폭주! PHASE 2] (${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp})`
+          : `⚡ 최종 보스: 프랑켄슈타인 좀비 (FINAL WAVE ${state.wave} · ${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp})`;
       } else {
         ui.bossName.textContent = `중간 보스: 거대 좀비 군주 (WAVE ${state.wave})`;
       }
@@ -1046,13 +1046,13 @@
   }
 
   /* =========================================================
-   * WAVE SPAWNER ("좀비 오는 곳") — 20 WAVES + FINAL BOSS 킹고블린
+   * WAVE SPAWNER ("좀비 오는 곳") — 20 WAVES + FINAL BOSS 프랑켄슈타인 좀비
    * ========================================================= */
   function buildWaveQueue(waveNum) {
     const q = [];
-    // Wave 20 (or every 20th wave in Endless): FINAL BOSS 킹고블린!
+    // Wave 20 (or every 20th wave in Endless): FINAL BOSS 프랑켄슈타인 좀비!
     if (waveNum % MAX_WAVES === 0) {
-      q.push('armored', 'venom', 'armored', 'kingGoblin', 'runner', 'venom', 'armored', 'runner', 'venom', 'armored');
+      q.push('armored', 'venom', 'armored', 'frankenstein', 'runner', 'venom', 'armored', 'runner', 'venom', 'armored');
       return q;
     }
 
@@ -1084,8 +1084,8 @@
     state.spawnTimer = 0.25;
     SFX.waveStart();
     if (state.wave % MAX_WAVES === 0) {
-      state.shake = Math.max(state.shake, 12);
-      addFloatText(WORLD_W / 2, HORIZON_Y + 56, `⚠️ FINAL WAVE ${state.wave} — 최종 보스 「킹고블린」 강림!`, '#fde047');
+      state.shake = Math.max(state.shake, 14);
+      addFloatText(WORLD_W / 2, HORIZON_Y + 56, `⚠️ FINAL WAVE ${state.wave} — 최종 보스 「프랑켄슈타인 좀비」 강림!`, '#86efac');
     } else {
       addFloatText(WORLD_W / 2, HORIZON_Y + 46, `WAVE ${state.wave} / ${MAX_WAVES} 시작!`, '#86efac');
     }
@@ -1097,26 +1097,26 @@
     const margin = 34;
     const x = overrideX != null
       ? overrideX
-      : (type === 'kingGoblin'
+      : (type === 'frankenstein'
         ? topB.center
         : topB.left + margin + Math.random() * Math.max(20, (topB.right - topB.left) - margin * 2));
-    const y = overrideY != null ? overrideY : (HORIZON_Y + (type === 'kingGoblin' ? 24 : 4));
+    const y = overrideY != null ? overrideY : (HORIZON_Y + (type === 'frankenstein' ? 26 : 4));
 
     // Smooth 20-wave scaling curve
     const scale = 1 + (state.wave - 1) * 0.14 + Math.pow(Math.max(0, state.wave - 1), 1.38) * 0.02;
 
     const presets = {
-      walker:     { r: 15, hp: 56,    speed: 48, dmg: 12,  gold: 11 },
-      runner:     { r: 13, hp: 38,    speed: 86, dmg: 10,  gold: 13 },
-      armored:    { r: 18, hp: 145,   speed: 35, dmg: 20,  gold: 22 },
-      venom:      { r: 15, hp: 80,    speed: 62, dmg: 16,  gold: 19 },
-      boss:       { r: 32, hp: 380,   speed: 26, dmg: 22,  gold: 150 },
-      kingGoblin: { r: 40, hp: 100000, speed: 28, dmg: 189, gold: 2000 }
+      walker:       { r: 15, hp: 56,     speed: 48, dmg: 12,  gold: 11 },
+      runner:       { r: 13, hp: 38,     speed: 86, dmg: 10,  gold: 13 },
+      armored:      { r: 18, hp: 145,    speed: 35, dmg: 20,  gold: 22 },
+      venom:        { r: 15, hp: 80,     speed: 62, dmg: 16,  gold: 19 },
+      boss:         { r: 32, hp: 380,    speed: 26, dmg: 22,  gold: 150 },
+      frankenstein: { r: 44, hp: 100000, speed: 27, dmg: 189, gold: 2000 }
     };
     const p = presets[type] || presets.walker;
-    // King Goblin has exact 100,000 HP and exact 189 attack damage as specified!
-    const hp = type === 'kingGoblin' ? 100000 : Math.round(p.hp * scale);
-    const dmg = type === 'kingGoblin' ? 189 : Math.round(p.dmg * (1 + (state.wave - 1) * 0.055));
+    // Frankenstein Zombie Final Boss: 100,000 HP & 189 brute-force damage + Mega Electric Beam!
+    const hp = type === 'frankenstein' ? 100000 : Math.round(p.hp * scale);
+    const dmg = type === 'frankenstein' ? 189 : Math.round(p.dmg * (1 + (state.wave - 1) * 0.055));
 
     state.zombies.push({
       id: state.nextId++,
@@ -1126,13 +1126,18 @@
       r: p.r,
       hp,
       maxHp: hp,
-      speed: type === 'kingGoblin' ? p.speed : p.speed + Math.min(26, state.wave * 0.5),
+      speed: type === 'frankenstein' ? p.speed : p.speed + Math.min(26, state.wave * 0.5),
       dmg,
       gold: Math.round(p.gold * (1 + Math.floor(state.wave / 10) * 0.25)),
       atkCd: 0,
-      skillCd: type === 'kingGoblin' ? 2.8 : 0,
-      summonCd: type === 'kingGoblin' ? 6.8 : 0,
-      guardCd: type === 'kingGoblin' ? 9.0 : 0,
+      skillCd: type === 'frankenstein' ? 3.2 : 0,
+      beamCd: type === 'frankenstein' ? 4.8 : 0,
+      beamState: 'idle', // idle | charging | firing
+      beamTimer: 0,
+      beamAngle: Math.PI / 2,
+      beamTickCd: 0,
+      summonCd: type === 'frankenstein' ? 7.2 : 0,
+      guardCd: type === 'frankenstein' ? 9.5 : 0,
       shieldGuard: 0,
       phase2: false,
       hitFlash: 0,
@@ -1146,8 +1151,8 @@
       walkOffset: Math.random() * Math.PI * 2
     });
 
-    if (type === 'kingGoblin') {
-      spawnRing(x, y, 130, '#facc15');
+    if (type === 'frankenstein') {
+      spawnRing(x, y, 145, '#4ade80');
       SFX.power();
     }
   }
@@ -1161,21 +1166,21 @@
     const dmg = Math.max(1, Math.round(rawDmg * guardMult));
     z.hp -= dmg;
     z.hitFlash = 0.12;
-    const resist = z.type === 'kingGoblin' ? 0.08 : (z.type === 'boss' ? 0.15 : (z.type === 'armored' ? 0.45 : 1));
+    const resist = z.type === 'frankenstein' ? 0.06 : (z.type === 'boss' ? 0.15 : (z.type === 'armored' ? 0.45 : 1));
     z.vx += knockX * resist;
     z.vy += knockY * resist;
     if (stun > 0) {
-      z.stunTimer = Math.max(z.stunTimer, stun * (z.type === 'kingGoblin' ? 0.22 : (z.type === 'boss' ? 0.35 : 1)));
+      z.stunTimer = Math.max(z.stunTimer, stun * (z.type === 'frankenstein' ? 0.2 : (z.type === 'boss' ? 0.35 : 1)));
     }
 
-    // Trigger King Goblin Phase 2 Awakening below 50% HP!
-    if (z.type === 'kingGoblin' && !z.phase2 && z.hp > 0 && z.hp <= z.maxHp * 0.5) {
+    // Trigger Frankenstein Zombie Phase 2 Overdrive below 50% HP!
+    if (z.type === 'frankenstein' && !z.phase2 && z.hp > 0 && z.hp <= z.maxHp * 0.5) {
       z.phase2 = true;
       z.speed *= 1.28;
-      state.shake = Math.max(state.shake, 14);
+      state.shake = Math.max(state.shake, 16);
       SFX.power();
-      spawnRing(z.x, z.y, 150, '#ef4444');
-      addFloatText(z.x, z.y - 54, '🔥 킹고블린 2페이즈 폭주!', '#f87171');
+      spawnRing(z.x, z.y, 165, '#ef4444');
+      addFloatText(z.x, z.y - 56, '🔥 프랑켄슈타인 좀비 과전류 폭주! (PHASE 2)', '#f87171');
     }
 
     addFloatText(
@@ -1184,7 +1189,7 @@
       z.shieldGuard > 0 ? `🛡️-${dmg}` : `-${dmg}`,
       dmg >= 120 ? '#fde047' : '#f8fafc'
     );
-    spawnBurst(z.x, z.y, z.type === 'kingGoblin' ? '#facc15' : (z.type === 'venom' ? '#4ade80' : '#84cc16'), 4);
+    spawnBurst(z.x, z.y, z.type === 'frankenstein' ? '#4ade80' : (z.type === 'venom' ? '#4ade80' : '#84cc16'), 4);
 
     if (z.hp <= 0) {
       state.kills++;
@@ -1198,13 +1203,13 @@
       spawnBurst(
         z.x,
         z.y,
-        z.type === 'kingGoblin' ? '#facc15' : (z.type === 'boss' ? '#c084fc' : '#65a30d'),
-        z.type === 'kingGoblin' ? 48 : (z.type === 'boss' ? 28 : 10)
+        z.type === 'frankenstein' ? '#4ade80' : (z.type === 'boss' ? '#c084fc' : '#65a30d'),
+        z.type === 'frankenstein' ? 54 : (z.type === 'boss' ? 28 : 10)
       );
-      if (z.type === 'kingGoblin') {
-        state.shake = Math.max(state.shake, 18);
-        spawnRing(z.x, z.y, 180, '#fde047');
-        addFloatText(z.x, z.y - 40, '👑 최종 보스 킹고블린 격파!!', '#fde047');
+      if (z.type === 'frankenstein') {
+        state.shake = Math.max(state.shake, 20);
+        spawnRing(z.x, z.y, 200, '#4ade80');
+        addFloatText(z.x, z.y - 44, '⚡ 최종 보스 프랑켄슈타인 좀비 격파!!', '#86efac');
       }
 
       // Gold coin drop
@@ -1218,7 +1223,7 @@
 
       // Occasional supply drop (Potion or Grenade!)
       const dropRoll = Math.random();
-      if (z.type === 'boss' || z.type === 'kingGoblin') {
+      if (z.type === 'boss' || z.type === 'frankenstein') {
         state.pickups.push({ kind: 'grenade', x: z.x - 16, y: z.y, value: 2, age: 0 });
         state.pickups.push({ kind: 'heal', x: z.x + 16, y: z.y, value: 1, age: 0 });
         state.pickups.push({ kind: 'power', x: z.x, y: z.y - 16, value: 1, age: 0 });
@@ -1644,7 +1649,7 @@
           const nextType = state.spawnQueue.shift();
           spawnZombie(nextType);
           const baseInterval = Math.max(0.22, 1.05 - state.wave * 0.017);
-          state.spawnTimer = (nextType === 'boss' || nextType === 'kingGoblin')
+          state.spawnTimer = (nextType === 'boss' || nextType === 'frankenstein')
             ? 1.5
             : baseInterval * (0.7 + Math.random() * 0.5);
         }
@@ -1822,7 +1827,7 @@
         if (z.hp <= 0) continue;
         const d = Math.hypot(z.x - t.x, z.y - t.y);
         if (d <= t.range) {
-          const score = z.y + (z.type === 'kingGoblin' ? 140 : (z.type === 'boss' ? 80 : 0));
+          const score = z.y + (z.type === 'frankenstein' ? 140 : (z.type === 'boss' ? 80 : 0));
           if (score > bestScore) {
             bestScore = score;
             best = z;
@@ -2041,51 +2046,140 @@
         }
       }
 
-      // Final Boss: 킹고블린 Special Abilities! (All attacks deal 189 base dmg!)
-      if (z.type === 'kingGoblin' && z.stunTimer <= 0) {
-        // 1) Golden Club Shockwave volley
-        z.skillCd -= dt;
-        if (z.skillCd <= 0) {
-          z.skillCd = z.phase2 ? 2.5 : 3.6;
-          const aimX = (!h.dead && Math.hypot(h.x - z.x, h.y - z.y) < 320) ? h.x : state.tower.x;
-          const aimY = (!h.dead && Math.hypot(h.x - z.x, h.y - z.y) < 320) ? h.y : state.tower.y;
-          const baseA = Math.atan2(aimY - z.y, aimX - z.x);
-          const offsets = z.phase2 ? [-0.26, 0, 0.26] : [0];
-          SFX.hammer();
-          for (const off of offsets) {
-            const a = baseA + off;
-            state.enemyProjectiles.push({
-              kind: 'darkSlash',
-              phase2: z.phase2,
-              x: z.x + Math.cos(a) * 30,
-              y: z.y + Math.sin(a) * 30,
-              vx: Math.cos(a) * (z.phase2 ? 310 : 245),
-              vy: Math.sin(a) * (z.phase2 ? 310 : 245),
-              angle: a,
-              dmg: z.dmg, // Exact 189 damage!
-              life: 2.2
-            });
+      // Final Boss: 프랑켄슈타인 좀비 Special Abilities! (Mega Bio-Electric Beam + Brute Smash!)
+      if (z.type === 'frankenstein') {
+        // 0) Mega Electric Beam State Machine (charge -> fire giant piercing beam!)
+        if (z.beamState === 'charging') {
+          z.beamTimer -= dt;
+          // Gently track target early in the charge, then lock aim so player can dodge!
+          if (z.beamTimer > 0.35) {
+            const aimX = (!h.dead && Math.hypot(h.x - z.x, h.y - z.y) < 420) ? h.x : state.tower.x;
+            const aimY = (!h.dead && Math.hypot(h.x - z.x, h.y - z.y) < 420) ? h.y : state.tower.y;
+            z.beamAngle = Math.atan2(aimY - z.y, aimX - z.x);
           }
-        }
+          if (z.beamTimer <= 0) {
+            z.beamState = 'firing';
+            z.beamTimer = z.phase2 ? 1.35 : 1.05;
+            z.beamTickCd = 0;
+            state.shake = Math.max(state.shake, 12);
+            SFX.bossBeam();
+            addFloatText(z.x, z.y - 60, '⚡ 메가 일렉트릭 빔 발사!!', z.phase2 ? '#f87171' : '#67e8f9');
+          }
+        } else if (z.beamState === 'firing') {
+          z.beamTimer -= dt;
+          z.beamTickCd -= dt;
+          state.shake = Math.max(state.shake, 4.5);
+          // Slight sweep during Phase 2 Overdrive Beam!
+          if (z.phase2) {
+            z.beamAngle += Math.sin(state.time * 4) * 0.24 * dt;
+          }
+          if (z.beamTickCd <= 0) {
+            z.beamTickCd = 0.22;
+            const bx2 = z.x + Math.cos(z.beamAngle) * 760;
+            const by2 = z.y + Math.sin(z.beamAngle) * 760;
+            const beamHalfW = z.phase2 ? 26 : 20;
+            const tickDmg = Math.round(z.dmg * 0.35);
 
-        // 2) Golden Crown Guard
-        z.guardCd -= dt;
-        if (z.guardCd <= 0) {
-          z.guardCd = z.phase2 ? 8.0 : 10.5;
-          z.shieldGuard = 2.2;
-          SFX.shield();
-          spawnRing(z.x, z.y, 62, '#facc15');
-          addFloatText(z.x, z.y - 50, '👑 황금 왕관 방어!', '#fde047');
-        }
+            // Check Hero hit by Mega Beam
+            if (!h.dead && h.jumpZ <= 12) {
+              const dHero = pointToSegmentDist(h.x, h.y, z.x, z.y, bx2, by2);
+              if (dHero <= h.r + beamHalfW) {
+                if (h.ultActiveTimer > 0) {
+                  spawnRing(h.x, h.y, 44, '#38bdf8');
+                  addFloatText(h.x, h.y - 30, '⚡ 전기 보호막 방어!', '#7dd3fc');
+                } else {
+                  const mult = h.weapon === 'shield' ? 0.45 : 1.0;
+                  const taken = Math.max(1, Math.round(tickDmg * mult));
+                  h.hp = Math.max(0, h.hp - taken);
+                  h.hitFlash = 0.14;
+                  addFloatText(h.x, h.y - 26, `⚡-${taken}`, '#67e8f9');
+                  spawnBurst(h.x, h.y, '#67e8f9', 5);
+                  if (h.hp <= 0) {
+                    h.dead = true;
+                    h.respawnTimer = 4.5;
+                    h.powerBuff = 0;
+                    addFloatText(h.x, h.y - 28, '암흑기사 쓰러짐! (4.5초 후 부활)', '#f87171');
+                  }
+                }
+              }
+            }
 
-        // 3) Summon Minions
-        z.summonCd -= dt;
-        if (z.summonCd <= 0 && state.zombies.length < 18) {
-          z.summonCd = z.phase2 ? 6.2 : 8.8;
-          spawnRing(z.x, z.y, 85, '#4ade80');
-          addFloatText(z.x, z.y - 64, '👑 부하들아 돌격하라!', '#86efac');
-          spawnZombie('runner', z.x - 42, Math.max(HORIZON_Y + 14, z.y - 12));
-          spawnZombie(z.phase2 ? 'armored' : 'venom', z.x + 42, Math.max(HORIZON_Y + 14, z.y - 12));
+            // Check Tower hit by Mega Beam
+            const dTower = pointToSegmentDist(state.tower.x, state.tower.y, z.x, z.y, bx2, by2);
+            if (dTower <= state.tower.r + beamHalfW) {
+              state.tower.hp = Math.max(0, state.tower.hp - tickDmg);
+              state.tower.hitFlash = 0.14;
+              SFX.towerHit();
+              addFloatText(state.tower.x + (Math.random() - 0.5) * 28, state.tower.y - 46, `⚡-${tickDmg}`, '#ef4444');
+              spawnBurst(state.tower.x, state.tower.y - 10, '#67e8f9', 5);
+              if (state.tower.hp <= 0) {
+                triggerEnd('gameover');
+                return;
+              }
+            }
+          }
+          if (z.beamTimer <= 0) {
+            z.beamState = 'idle';
+            z.beamCd = z.phase2 ? 4.2 : 5.8;
+          }
+        } else if (z.stunTimer <= 0) {
+          // Trigger Mega Electric Beam when ready!
+          z.beamCd -= dt;
+          if (z.beamCd <= 0) {
+            z.beamState = 'charging';
+            z.beamTimer = z.phase2 ? 0.95 : 1.15;
+            const aimX = (!h.dead && Math.hypot(h.x - z.x, h.y - z.y) < 420) ? h.x : state.tower.x;
+            const aimY = (!h.dead && Math.hypot(h.x - z.x, h.y - z.y) < 420) ? h.y : state.tower.y;
+            z.beamAngle = Math.atan2(aimY - z.y, aimX - z.x);
+            SFX.bossCharge();
+            spawnRing(z.x, z.y, 78, z.phase2 ? '#ef4444' : '#67e8f9');
+            addFloatText(z.x, z.y - 56, '⚠️ 프랑켄슈타인 빔 충전 중!', '#fef08a');
+          }
+
+          // 1) Brute Electric Shockwave Volley
+          z.skillCd -= dt;
+          if (z.skillCd <= 0 && z.beamState === 'idle') {
+            z.skillCd = z.phase2 ? 2.8 : 4.0;
+            const aimX = (!h.dead && Math.hypot(h.x - z.x, h.y - z.y) < 340) ? h.x : state.tower.x;
+            const aimY = (!h.dead && Math.hypot(h.x - z.x, h.y - z.y) < 340) ? h.y : state.tower.y;
+            const baseA = Math.atan2(aimY - z.y, aimX - z.x);
+            const offsets = z.phase2 ? [-0.26, 0, 0.26] : [0];
+            SFX.hammer();
+            for (const off of offsets) {
+              const a = baseA + off;
+              state.enemyProjectiles.push({
+                kind: 'darkSlash',
+                phase2: z.phase2,
+                x: z.x + Math.cos(a) * 32,
+                y: z.y + Math.sin(a) * 32,
+                vx: Math.cos(a) * (z.phase2 ? 310 : 250),
+                vy: Math.sin(a) * (z.phase2 ? 310 : 250),
+                angle: a,
+                dmg: z.dmg,
+                life: 2.2
+              });
+            }
+          }
+
+          // 2) Bio-Electric Armor Guard
+          z.guardCd -= dt;
+          if (z.guardCd <= 0) {
+            z.guardCd = z.phase2 ? 8.2 : 11.0;
+            z.shieldGuard = 2.2;
+            SFX.shield();
+            spawnRing(z.x, z.y, 68, '#4ade80');
+            addFloatText(z.x, z.y - 52, '⚡ 생체 전류 방어막!', '#86efac');
+          }
+
+          // 3) Summon Zombie Vanguard
+          z.summonCd -= dt;
+          if (z.summonCd <= 0 && state.zombies.length < 18) {
+            z.summonCd = z.phase2 ? 6.5 : 9.0;
+            spawnRing(z.x, z.y, 90, '#4ade80');
+            addFloatText(z.x, z.y - 66, '⚡ 일어서라, 좀비 군단!', '#86efac');
+            spawnZombie('runner', z.x - 46, Math.max(HORIZON_Y + 14, z.y - 12));
+            spawnZombie(z.phase2 ? 'armored' : 'venom', z.x + 46, Math.max(HORIZON_Y + 14, z.y - 12));
+          }
         }
       }
 
@@ -2097,6 +2191,8 @@
 
       if (z.stunTimer > 0) {
         z.stunTimer = Math.max(0, z.stunTimer - dt);
+      } else if (z.type === 'frankenstein' && z.beamState !== 'idle') {
+        // Hold firm stance while charging or firing Mega Bio-Electric Beam!
       } else {
         // Choose target: aggro hero if hero is alive & close, otherwise march to 포탑!
         let targetX = state.tower.x;
@@ -2396,8 +2492,8 @@
 
     for (const a of actors) {
       if (a.kind === 'zombie') {
-        if (a.ref.type === 'kingGoblin') {
-          Sprites.drawKingGoblin(ctx, a.ref, state.time);
+        if (a.ref.type === 'frankenstein') {
+          Sprites.drawFrankensteinBoss(ctx, a.ref, state.time);
         } else {
           Sprites.drawZombie(ctx, a.ref, state.time);
         }
@@ -2654,8 +2750,8 @@
       SFX.victory();
       ui.endBadge.textContent = 'VICTORY';
       ui.endBadge.classList.remove('defeat');
-      ui.endTitle.textContent = '최종 보스 킹고블린을 격파했습니다!';
-      ui.endDesc.textContent = '20개의 웨이브와 최종 보스 킹고블린을 모두 물리치고 포탑을 지켜냈습니다. 무한 모드에 도전해보세요!';
+      ui.endTitle.textContent = '최종 보스 프랑켄슈타인 좀비를 격파했습니다!';
+      ui.endDesc.textContent = '20개의 웨이브와 거대한 프랑켄슈타인 좀비를 모두 물리치고 포탑을 지켜냈습니다. 무한 모드에 도전해보세요!';
       ui.btnEndless.classList.remove('hidden');
     } else {
       SFX.defeat();
