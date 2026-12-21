@@ -207,6 +207,9 @@
     btnMute: document.getElementById('btn-mute'),
     btnSpeed: document.getElementById('btn-speed'),
     btnTouchToggle: document.getElementById('btn-touch-toggle'),
+    btnFullscreen: document.getElementById('btn-fullscreen'),
+    btnTitleFullscreen: document.getElementById('btn-title-fullscreen'),
+    toastBanner: document.getElementById('toast-banner'),
     mobileControls: document.getElementById('mobile-controls'),
     joystickZone: document.getElementById('joystick-zone'),
     joystickKnob: document.getElementById('joystick-knob'),
@@ -1108,11 +1111,11 @@
       armored:    { r: 18, hp: 145,   speed: 35, dmg: 20,  gold: 22 },
       venom:      { r: 15, hp: 80,    speed: 62, dmg: 16,  gold: 19 },
       boss:       { r: 32, hp: 380,   speed: 26, dmg: 22,  gold: 150 },
-      kingGoblin: { r: 40, hp: 10000, speed: 28, dmg: 189, gold: 1000 }
+      kingGoblin: { r: 40, hp: 100000, speed: 28, dmg: 189, gold: 2000 }
     };
     const p = presets[type] || presets.walker;
-    // King Goblin has exact 10,000 HP and exact 189 attack damage as specified!
-    const hp = type === 'kingGoblin' ? 10000 : Math.round(p.hp * scale);
+    // King Goblin has exact 100,000 HP and exact 189 attack damage as specified!
+    const hp = type === 'kingGoblin' ? 100000 : Math.round(p.hp * scale);
     const dmg = type === 'kingGoblin' ? 189 : Math.round(p.dmg * (1 + (state.wave - 1) * 0.055));
 
     state.zombies.push({
@@ -1736,8 +1739,10 @@
         h.y += (my / len) * spd * dt;
         h.walkPhase += dt * 13 * Math.max(0.5, mag);
       }
-      // Keep hero inside battlefield
-      h.x = Math.max(32, Math.min(WORLD_W - 32, h.x));
+      // Keep hero inside visible battlefield bounds (works great on zoomed portrait mobile too!)
+      const visMinX = Math.max(32, (-view.offsetX) / view.scale + 18);
+      const visMaxX = Math.min(WORLD_W - 32, (view.width - view.offsetX) / view.scale - 18);
+      h.x = Math.max(visMinX, Math.min(visMaxX, h.x));
       h.y = Math.max(HORIZON_Y + 26, Math.min(WORLD_H - 28, h.y));
 
       // Gentle push out of main tower collision
@@ -2265,10 +2270,15 @@
       canvas.height = Math.floor(ch * dpr);
     }
 
-    // Fit 900x720 logical battlefield cleanly inside canvas stage
-    const scale = Math.min(cw / WORLD_W, ch / WORLD_H);
+    // Fit battlefield cleanly: on portrait smartphones, zoom tightly into the 540px canyon
+    // so characters, tower & zombies appear ~1.65x bigger and fill the phone screen!
+    const isPortrait = cw < ch;
+    const targetW = isPortrait ? 540 : WORLD_W;
+    const scale = Math.min(cw / targetW, ch / WORLD_H);
     const offsetX = (cw - WORLD_W * scale) * 0.5;
-    const offsetY = (ch - WORLD_H * scale) * 0.5;
+    const spareY = ch - WORLD_H * scale;
+    // On tall portrait phones, anchor battlefield slightly higher so bottom thumb controls stay clear of the tower
+    const offsetY = isPortrait && spareY > 40 ? Math.min(spareY * 0.18, 20) : spareY * 0.5;
     view = { scale, offsetX, offsetY, width: cw, height: ch };
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2906,6 +2916,60 @@
       syncHud();
     });
   }
+
+  let toastTimeout = null;
+  function showToast(msg, ms = 4200) {
+    if (!ui.toastBanner) return;
+    ui.toastBanner.textContent = msg;
+    ui.toastBanner.classList.remove('hidden');
+    if (toastTimeout) clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => ui.toastBanner.classList.add('hidden'), ms);
+  }
+
+  function isFullscreenActive() {
+    return Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.msFullscreenElement
+    );
+  }
+
+  function syncFullscreenButtons() {
+    const active = isFullscreenActive();
+    if (ui.btnFullscreen) {
+      ui.btnFullscreen.textContent = active ? '⤫' : '⛶';
+      ui.btnFullscreen.title = active ? '전체화면 종료' : '전체화면 켜기';
+    }
+    if (ui.btnTitleFullscreen) {
+      ui.btnTitleFullscreen.textContent = active ? '⤫ 전체화면 종료' : '⛶ 전체화면';
+    }
+  }
+
+  async function toggleFullscreen() {
+    const doc = document;
+    const root = document.documentElement;
+    try {
+      if (!isFullscreenActive()) {
+        const req = root.requestFullscreen || root.webkitRequestFullscreen || root.msRequestFullscreen;
+        if (req) {
+          await req.call(root);
+        } else {
+          showToast('📱 아이폰(Safari)은 하단 공유(□↑) → "홈 화면에 추가"를 누르면 전체화면 앱으로 실행됩니다!');
+        }
+      } else {
+        const exit = doc.exitFullscreen || doc.webkitExitFullscreen || doc.msExitFullscreen;
+        if (exit) await exit.call(doc);
+      }
+    } catch {
+      showToast('📱 이 브라우저에서는 공유(□↑) → "홈 화면에 추가"로 전체화면 실행을 권장합니다!');
+    }
+    syncFullscreenButtons();
+  }
+
+  if (ui.btnFullscreen) ui.btnFullscreen.addEventListener('click', toggleFullscreen);
+  if (ui.btnTitleFullscreen) ui.btnTitleFullscreen.addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', syncFullscreenButtons);
+  document.addEventListener('webkitfullscreenchange', syncFullscreenButtons);
   if (ui.mBtnUlt) ui.mBtnUlt.addEventListener('click', useJumpUltimate);
   if (ui.mBtnGrenade) ui.mBtnGrenade.addEventListener('click', throwNearestGrenade);
   if (ui.mBtnHeal) ui.mBtnHeal.addEventListener('click', useHealPotion);
