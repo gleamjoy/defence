@@ -4,6 +4,11 @@
   const WORLD_H = 720;
   const HORIZON_Y = 82;
   const MAX_WAVES = 20;
+  const NORMAL_HERO_HP = 240;
+  const DARK_FORM_HP = 10000000;
+  const DARK_FORM_DURATION = 50.0;
+  const FRANKENSTEIN_HP = 10000000;
+  const FRANKENSTEIN_SPEED = 8;
 
   /* =========================================================
    * DATA DEFINITIONS (Weapons, Turrets, Shop Supplies)
@@ -164,6 +169,9 @@
   const ui = {
     towerHpText: document.getElementById('tower-hp-text'),
     towerHpBar: document.getElementById('tower-hp-bar'),
+    heroStatPill: document.getElementById('hero-stat-pill'),
+    heroIcon: document.getElementById('hero-icon'),
+    heroName: document.getElementById('hero-name'),
     heroHpText: document.getElementById('hero-hp-text'),
     heroHpBar: document.getElementById('hero-hp-bar'),
     waveNum: document.getElementById('wave-num'),
@@ -178,6 +186,8 @@
     buffTimer: document.getElementById('buff-timer'),
     ultBanner: document.getElementById('ult-banner'),
     ultTimer: document.getElementById('ult-timer'),
+    darkBanner: document.getElementById('dark-banner'),
+    darkTimer: document.getElementById('dark-timer'),
     modeBanner: document.getElementById('mode-banner'),
     modeBannerText: document.getElementById('mode-banner-text'),
     btnCancelMode: document.getElementById('btn-cancel-mode'),
@@ -213,6 +223,8 @@
     mobileControls: document.getElementById('mobile-controls'),
     joystickZone: document.getElementById('joystick-zone'),
     joystickKnob: document.getElementById('joystick-knob'),
+    mBtnDark: document.getElementById('m-btn-dark'),
+    mDarkLabel: document.getElementById('m-dark-label'),
     mBtnUlt: document.getElementById('m-btn-ult'),
     mUltLabel: document.getElementById('m-ult-label'),
     mBtnGrenade: document.getElementById('m-btn-grenade'),
@@ -272,8 +284,8 @@
         x: WORLD_W * 0.5,
         y: WORLD_H - 165,
         r: 17,
-        hp: 240,
-        maxHp: 240,
+        hp: NORMAL_HERO_HP,
+        maxHp: NORMAL_HERO_HP,
         speed: 240,
         angle: -Math.PI / 2,
         weapon: 'sword',
@@ -281,6 +293,9 @@
         swingTimer: 0,
         walkPhase: 0,
         powerBuff: 0,
+        darkForm: false,
+        darkFormTimer: 0,
+        breathCd: 0,
         hitFlash: 0,
         dead: false,
         respawnTimer: 0,
@@ -343,15 +358,16 @@
     }).join('');
 
     const itemSpecs = [
+      { id: 'darkForm', key: 'Z', name: '흑화', icon: 'darkForm', title: '흑화 능력: 50초간 고질라로 변신! 체력 10,000,000 + 괴수 방사능 열선 (Z)' },
       { id: 'ultimate', key: 'X', name: '필살기', icon: 'ultimate', title: '점프 시 모든 좀비 감전 + 하늘에서 미사일 폭격! (Space/X)' },
       { id: 'grenade', key: 'F', name: '수류탄', icon: 'grenade', title: '가장 가까운 적에게 수류탄 투척 (광역 폭발)' },
-      { id: 'heal', key: 'R', name: '회복 포션', icon: 'healPotion', title: '암흑기사(+130) 및 포탑(+180) 체력 회복' },
+      { id: 'heal', key: 'R', name: '회복 포션', icon: 'healPotion', title: '플레이어 및 포탑(+180) 체력 회복' },
       { id: 'power', key: 'T', name: '힘 포션', icon: 'powerPotion', title: '10초간 공격력 2배 · 공속/이속 대폭 증가' }
     ];
     ui.itemSlots.innerHTML = itemSpecs.map((it) => `
-      <button class="slot-btn ${it.id === 'ultimate' ? 'ult-slot' : ''}" data-item="${it.id}" title="${it.title}">
+      <button class="slot-btn ${it.id === 'ultimate' ? 'ult-slot' : (it.id === 'darkForm' ? 'dark-slot' : '')}" data-item="${it.id}" title="${it.title}">
         <span class="slot-key">${it.key}</span>
-        <span class="slot-badge count" id="cnt-${it.id}">${it.id === 'ultimate' ? 'READY' : 'x0'}</span>
+        <span class="slot-badge count" id="cnt-${it.id}">${(it.id === 'ultimate' || it.id === 'darkForm') ? 'READY' : 'x0'}</span>
         <div class="slot-icon">${Sprites.ICONS[it.icon]}</div>
         <span class="slot-name">${it.name}</span>
       </button>
@@ -367,7 +383,9 @@
     ui.itemSlots.querySelectorAll('.slot-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = btn.dataset.item;
-        if (id === 'ultimate') {
+        if (id === 'darkForm') {
+          toggleDarkForm();
+        } else if (id === 'ultimate') {
           useJumpUltimate();
         } else if (id === 'grenade') {
           toggleGrenadeAimMode();
@@ -385,14 +403,17 @@
 
     // Tower & Hero bars
     const tRatio = Math.max(0, state.tower.hp / state.tower.maxHp) * 100;
-    ui.towerHpText.textContent = `${Math.ceil(state.tower.hp)} / ${state.tower.maxHp}`;
+    ui.towerHpText.textContent = `${Math.ceil(state.tower.hp).toLocaleString()} / ${state.tower.maxHp.toLocaleString()}`;
     ui.towerHpBar.style.width = `${tRatio}%`;
 
     const hRatio = Math.max(0, state.hero.hp / state.hero.maxHp) * 100;
     ui.heroHpText.textContent = state.hero.dead
       ? `부활 ${state.hero.respawnTimer.toFixed(1)}s`
-      : `${Math.ceil(state.hero.hp)} / ${state.hero.maxHp}`;
+      : `${Math.ceil(state.hero.hp).toLocaleString()} / ${state.hero.maxHp.toLocaleString()}`;
     ui.heroHpBar.style.width = `${hRatio}%`;
+    if (ui.heroStatPill) ui.heroStatPill.classList.toggle('dark-mode', state.hero.darkForm);
+    if (ui.heroIcon) ui.heroIcon.textContent = state.hero.darkForm ? '🦖' : '⚔️';
+    if (ui.heroName) ui.heroName.textContent = state.hero.darkForm ? '흑화 고질라' : '암흑기사';
 
     // Wave info
     ui.waveNum.textContent = state.endless
@@ -418,9 +439,11 @@
     if (activeBoss) {
       ui.bossHud.classList.remove('hidden');
       if (activeBoss.type === 'frankenstein') {
+        const curHpStr = Math.ceil(activeBoss.hp).toLocaleString();
+        const maxHpStr = activeBoss.maxHp.toLocaleString();
         ui.bossName.textContent = activeBoss.phase2
-          ? `🔥 최종 보스: 프랑켄슈타인 좀비 [과전류 폭주! PHASE 2] (${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp})`
-          : `⚡ 최종 보스: 프랑켄슈타인 좀비 (FINAL WAVE ${state.wave} · ${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp})`;
+          ? `🔥 최종 보스: 프랑켄슈타인 좀비 [과전류 폭주! PHASE 2] (${curHpStr} / ${maxHpStr})`
+          : `⚡ 최종 보스: 프랑켄슈타인 좀비 (FINAL WAVE ${state.wave} · ${curHpStr} / ${maxHpStr})`;
       } else {
         ui.bossName.textContent = `중간 보스: 거대 좀비 군주 (WAVE ${state.wave})`;
       }
@@ -441,12 +464,22 @@
       ui.buffBanner.classList.add('hidden');
     }
 
-    // Ultimate 100s storm banner
+    // Ultimate 20s storm banner
     if (state.hero.ultActiveTimer > 0) {
       ui.ultBanner.classList.remove('hidden');
       ui.ultTimer.textContent = state.hero.ultActiveTimer.toFixed(1);
     } else {
       ui.ultBanner.classList.add('hidden');
+    }
+
+    // Dark Form (흑화 고질라) 50s active banner
+    if (ui.darkBanner) {
+      if (state.hero.darkForm && state.hero.darkFormTimer > 0) {
+        ui.darkBanner.classList.remove('hidden');
+        if (ui.darkTimer) ui.darkTimer.textContent = state.hero.darkFormTimer.toFixed(1);
+      } else {
+        ui.darkBanner.classList.add('hidden');
+      }
     }
 
     // Mode banner
@@ -497,6 +530,17 @@
       }
     });
 
+    // Dark Form (흑화) slot live status
+    const darkCnt = document.getElementById('cnt-darkForm');
+    const darkBtn = ui.itemSlots.querySelector('[data-item="darkForm"]');
+    if (darkCnt && darkBtn) {
+      darkCnt.textContent = state.hero.darkForm
+        ? `${Math.ceil(state.hero.darkFormTimer)}s`
+        : 'READY';
+      darkBtn.classList.toggle('dark-active', state.hero.darkForm);
+      darkBtn.classList.toggle('cant-afford', state.hero.dead);
+    }
+
     // Ultimate Skill slot live status
     const ultCnt = document.getElementById('cnt-ultimate');
     const ultBtn = ui.itemSlots.querySelector('[data-item="ultimate"]');
@@ -516,6 +560,13 @@
     if (ui.mobileControls) {
       const showMob = touchUiVisible && state.phase === 'playing';
       ui.mobileControls.classList.toggle('hidden', !showMob);
+      if (ui.mDarkLabel && ui.mBtnDark) {
+        ui.mDarkLabel.textContent = state.hero.darkForm
+          ? `${Math.ceil(state.hero.darkFormTimer)}s`
+          : '흑화';
+        ui.mBtnDark.classList.toggle('active', state.hero.darkForm);
+        ui.mBtnDark.classList.toggle('disabled', state.hero.dead);
+      }
       if (ui.mUltLabel && ui.mBtnUlt) {
         ui.mUltLabel.textContent = ultActive
           ? `${Math.ceil(state.hero.ultActiveTimer)}s`
@@ -806,19 +857,60 @@
       return;
     }
     state.items.heal--;
+    const heroHeal = state.hero.darkForm ? Math.round(state.hero.maxHp * 0.2) : 130;
     if (state.hero.dead) {
       state.hero.dead = false;
       state.hero.respawnTimer = 0;
       state.hero.hp = Math.round(state.hero.maxHp * 0.65);
     } else {
-      state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + 130);
+      state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + heroHeal);
     }
     state.tower.hp = Math.min(state.tower.maxHp, state.tower.hp + 180);
     SFX.heal();
     spawnRing(state.hero.x, state.hero.y, 46, '#4ade80');
     spawnRing(state.tower.x, state.tower.y, 70, '#60a5fa');
-    addFloatText(state.hero.x, state.hero.y - 30, '+130 HP', '#4ade80');
+    addFloatText(state.hero.x, state.hero.y - 30, `+${heroHeal.toLocaleString()} HP`, '#4ade80');
     addFloatText(state.tower.x, state.tower.y - 52, '포탑 +180 HP', '#60a5fa');
+    syncHud();
+  }
+
+  function endDarkForm(expired = false) {
+    const h = state.hero;
+    h.darkForm = false;
+    h.darkFormTimer = 0;
+    h.maxHp = NORMAL_HERO_HP;
+    h.hp = NORMAL_HERO_HP;
+    h.r = 17;
+    SFX.darkRevert();
+    spawnRing(h.x, h.y, 74, '#a78bfa');
+    spawnBurst(h.x, h.y, '#a78bfa', 14);
+    addFloatText(
+      h.x,
+      h.y - 38,
+      expired ? '⚔️ 흑화 시간 종료 — 암흑기사 복귀' : '⚔️ 흑화 해제 — 암흑기사 복귀',
+      '#c4b5fd'
+    );
+  }
+
+  function toggleDarkForm() {
+    if (!state || state.phase !== 'playing' || state.hero.dead) return;
+    const h = state.hero;
+    if (!h.darkForm) {
+      h.darkForm = true;
+      h.darkFormTimer = DARK_FORM_DURATION;
+      h.maxHp = DARK_FORM_HP;
+      h.hp = DARK_FORM_HP;
+      h.r = 28;
+      state.shake = Math.max(state.shake, 18);
+      SFX.godzillaRoar();
+      spawnRing(h.x, h.y, 165, '#a855f7');
+      spawnRing(h.x, h.y, 115, '#38bdf8');
+      spawnBurst(h.x, h.y, '#c084fc', 28);
+      spawnBurst(h.x, h.y, '#38bdf8', 18);
+      addFloatText(h.x, h.y - 54, '🦖 흑화 각성! 50초간 고질라 변신!! (HP 10,000,000)', '#f0abfc');
+    } else {
+      addFloatText(h.x, h.y - 44, `🦖 흑화 고질라 유지 중 (${Math.ceil(h.darkFormTimer)}초 남음)`, '#e879f9');
+    }
     syncHud();
   }
 
@@ -838,7 +930,8 @@
   }
 
   function spawnUltLightningWave() {
-    const shockDmg = 65 + state.wave * 9;
+    const darkScale = state.hero.darkForm ? 850 : 1;
+    const shockDmg = (65 + state.wave * 9) * darkScale;
     const aliveList = state.zombies.filter((z) => z.hp > 0);
     for (const z of aliveList) {
       z.shockTimer = Math.max(z.shockTimer || 0, 1.8);
@@ -885,7 +978,7 @@
       progress: 0,
       duration: 0.42,
       radius: 102,
-      dmg: 185 + state.wave * 18,
+      dmg: (185 + state.wave * 18) * (state.hero.darkForm ? 850 : 1),
       launched: false
     });
   }
@@ -1112,12 +1205,12 @@
       runner:       { r: 13, hp: 38,     speed: 86, dmg: 10,  gold: 13 },
       armored:      { r: 18, hp: 145,    speed: 35, dmg: 20,  gold: 22 },
       venom:        { r: 15, hp: 80,     speed: 62, dmg: 16,  gold: 19 },
-      boss:         { r: 32, hp: 380,    speed: 26, dmg: 22,  gold: 150 },
-      frankenstein: { r: 44, hp: 10000, speed: 27, dmg: 189, gold: 2000 }
+      boss:         { r: 32, hp: 380,             speed: 26,                 dmg: 22,  gold: 150 },
+      frankenstein: { r: 44, hp: FRANKENSTEIN_HP, speed: FRANKENSTEIN_SPEED, dmg: 189, gold: 2000 }
     };
     const p = presets[type] || presets.walker;
-    // Frankenstein Zombie Final Boss: 10,000 HP & 189 brute-force damage + Mega Electric Beam!
-    const hp = type === 'frankenstein' ? 10000 : Math.round(p.hp * scale);
+    // Frankenstein Zombie Final Boss: 10,000,000 HP, slower heavy march & 189 brute-force damage + Mega Electric Beam!
+    const hp = type === 'frankenstein' ? FRANKENSTEIN_HP : Math.round(p.hp * scale);
     const dmg = type === 'frankenstein' ? 189 : Math.round(p.dmg * (1 + (state.wave - 1) * 0.055));
 
     state.zombies.push({
@@ -1178,18 +1271,19 @@
     // Trigger Frankenstein Zombie Phase 2 Overdrive below 50% HP!
     if (z.type === 'frankenstein' && !z.phase2 && z.hp > 0 && z.hp <= z.maxHp * 0.5) {
       z.phase2 = true;
-      z.speed *= 1.28;
+      z.speed *= 1.12;
       state.shake = Math.max(state.shake, 16);
       SFX.power();
       spawnRing(z.x, z.y, 165, '#ef4444');
       addFloatText(z.x, z.y - 56, '🔥 프랑켄슈타인 좀비 과전류 폭주! (PHASE 2)', '#f87171');
     }
 
+    const dmgLabel = dmg.toLocaleString();
     addFloatText(
       z.x + (Math.random() - 0.5) * 14,
       z.y - z.r - 4,
-      z.shieldGuard > 0 ? `🛡️-${dmg}` : `-${dmg}`,
-      dmg >= 120 ? '#fde047' : '#f8fafc'
+      z.shieldGuard > 0 ? `🛡️-${dmgLabel}` : `-${dmgLabel}`,
+      dmg >= 10000 ? '#f0abfc' : (dmg >= 120 ? '#fde047' : '#f8fafc')
     );
     spawnBurst(z.x, z.y, z.type === 'frankenstein' ? '#4ade80' : (z.type === 'venom' ? '#4ade80' : '#84cc16'), 4);
 
@@ -1251,14 +1345,46 @@
     const wDef = WEAPON_DEFS.find((w) => w.id === h.weapon);
     const lv = state.weaponLevels[h.weapon];
     const buffMult = h.powerBuff > 0 ? 2.0 : 1.0;
-    const spdMult = h.powerBuff > 0 ? 0.72 : 1.0;
-    const dmg = Math.round(wDef.baseDmg + (lv - 1) * wDef.dmgPerLv * (1 + (lv - 1) * 0.14)) * buffMult;
+    const darkMult = h.darkForm ? 1600 : 1.0;
+    const spdMult = (h.powerBuff > 0 ? 0.72 : 1.0) * (h.darkForm ? 0.9 : 1.0);
+    const dmg = Math.round(wDef.baseDmg + (lv - 1) * wDef.dmgPerLv * (1 + (lv - 1) * 0.14)) * buffMult * darkMult;
 
     h.attackCd = wDef.cooldown * spdMult;
     h.swingTimer = 0.16;
 
     const ax = Math.cos(h.angle);
     const ay = Math.sin(h.angle);
+
+    // Godzilla Atomic Breath (흑화 고질라 방사능 열선!) triggers alongside attacks!
+    if (h.darkForm && h.breathCd <= 0) {
+      h.breathCd = 0.45;
+      const breathLen = 360;
+      const sx = h.x + ax * 22;
+      const sy = h.y - 14 + ay * 16;
+      const ex = sx + ax * breathLen;
+      const ey = sy + ay * breathLen;
+      const breathDmg = Math.round((45 + lv * 14) * 1400 * buffMult);
+      SFX.atomicBreath();
+      state.shake = Math.max(state.shake, 5);
+      state.effects.push({
+        kind: 'atomicBreath',
+        x: sx,
+        y: sy,
+        x2: ex,
+        y2: ey,
+        life: 0.24,
+        maxLife: 0.24
+      });
+      for (const z of state.zombies) {
+        if (z.hp <= 0) continue;
+        const distLine = pointToSegmentDist(z.x, z.y, sx, sy, ex, ey);
+        if (distLine <= z.r + 22) {
+          damageZombie(z, breathDmg, ax * 120, ay * 120);
+          spawnBurst(z.x, z.y, '#c084fc', 4);
+          spawnBurst(z.x, z.y, '#38bdf8', 3);
+        }
+      }
+    }
 
     if (h.weapon === 'sword') {
       // Sweeping arc slash
@@ -1729,6 +1855,13 @@
     if (h.attackCd > 0) h.attackCd = Math.max(0, h.attackCd - dt);
     if (h.swingTimer > 0) h.swingTimer = Math.max(0, h.swingTimer - dt);
     if (h.powerBuff > 0) h.powerBuff = Math.max(0, h.powerBuff - dt);
+    if (h.breathCd > 0) h.breathCd = Math.max(0, h.breathCd - dt);
+    if (h.darkForm) {
+      h.darkFormTimer = Math.max(0, h.darkFormTimer - dt);
+      if (h.darkFormTimer <= 0) {
+        endDarkForm(true);
+      }
+    }
     if (h.ultActiveTimer > 0) {
       h.ultActiveTimer = Math.max(0, h.ultActiveTimer - dt);
       h.ultShockTick -= dt;
@@ -1768,8 +1901,8 @@
         h.hp = h.maxHp;
         h.x = state.tower.x;
         h.y = state.tower.y - 78;
-        spawnRing(h.x, h.y, 48, '#a78bfa');
-        addFloatText(h.x, h.y - 30, '암흑기사 부활!', '#c4b5fd');
+        spawnRing(h.x, h.y, 48, h.darkForm ? '#c084fc' : '#a78bfa');
+        addFloatText(h.x, h.y - 30, h.darkForm ? '🦖 흑화 고질라 부활!' : '암흑기사 부활!', '#c4b5fd');
       }
     } else {
       let mx = joy.active ? joy.dx : 0;
@@ -1781,7 +1914,7 @@
       if (mx !== 0 || my !== 0) {
         const len = Math.hypot(mx, my);
         const mag = len > 1 ? 1 : len;
-        const spd = h.speed * (h.powerBuff > 0 ? 1.3 : 1.0) * mag;
+        const spd = h.speed * (h.powerBuff > 0 ? 1.3 : 1.0) * (h.darkForm ? 1.08 : 1.0) * mag;
         h.x += (mx / len) * spd * dt;
         h.y += (my / len) * spd * dt;
         h.walkPhase += dt * 13 * Math.max(0.5, mag);
@@ -1804,12 +1937,14 @@
 
       // Passive slight HP regeneration near the main tower
       if (tdist < 125 && h.hp < h.maxHp) {
-        h.hp = Math.min(h.maxHp, h.hp + 7 * dt);
+        const regen = h.darkForm ? 80000 : 7;
+        h.hp = Math.min(h.maxHp, h.hp + regen * dt);
       }
 
       // Auto-targeting & auto-attacking the nearest monster in weapon range!
       const curWeapon = WEAPON_DEFS.find((w) => w.id === h.weapon);
-      const engagePad = h.weapon === 'shield' ? 16 : (h.weapon === 'sword' ? 10 : 0);
+      const engagePad = (h.weapon === 'shield' ? 16 : (h.weapon === 'sword' ? 10 : 0)) + (h.darkForm ? 24 : 0);
+      const effectiveRange = h.darkForm ? Math.max(curWeapon.range + engagePad, 360) : (curWeapon.range + engagePad);
       let nearest = null;
       let nearestDist = Infinity;
       let nearestInRange = null;
@@ -1822,7 +1957,7 @@
           nearestDist = d;
           nearest = z;
         }
-        if (d <= curWeapon.range + engagePad + z.r && d < nearestInRangeDist) {
+        if (d <= effectiveRange + z.r && d < nearestInRangeDist) {
           nearestInRangeDist = d;
           nearestInRange = z;
         }
@@ -2162,14 +2297,14 @@
           }
           if (z.beamTimer <= 0) {
             z.beamState = 'idle';
-            z.beamCd = z.phase2 ? 4.2 : 5.8;
+            z.beamCd = z.phase2 ? 5.2 : 6.8;
           }
         } else if (z.stunTimer <= 0) {
           // Trigger Mega Electric Beam when ready!
           z.beamCd -= dt;
           if (z.beamCd <= 0) {
             z.beamState = 'charging';
-            z.beamTimer = z.phase2 ? 0.95 : 1.15;
+            z.beamTimer = z.phase2 ? 1.15 : 1.35;
             const aimX = (!h.dead && Math.hypot(h.x - z.x, h.y - z.y) < 420) ? h.x : state.tower.x;
             const aimY = (!h.dead && Math.hypot(h.x - z.x, h.y - z.y) < 420) ? h.y : state.tower.y;
             z.beamAngle = Math.atan2(aimY - z.y, aimX - z.x);
@@ -2181,7 +2316,7 @@
           // 1) Brute Electric Shockwave Volley
           z.skillCd -= dt;
           if (z.skillCd <= 0 && z.beamState === 'idle') {
-            z.skillCd = z.phase2 ? 2.8 : 4.0;
+            z.skillCd = z.phase2 ? 3.5 : 4.8;
             const aimX = (!h.dead && Math.hypot(h.x - z.x, h.y - z.y) < 340) ? h.x : state.tower.x;
             const aimY = (!h.dead && Math.hypot(h.x - z.x, h.y - z.y) < 340) ? h.y : state.tower.y;
             const baseA = Math.atan2(aimY - z.y, aimX - z.x);
@@ -2194,11 +2329,11 @@
                 phase2: z.phase2,
                 x: z.x + Math.cos(a) * 32,
                 y: z.y + Math.sin(a) * 32,
-                vx: Math.cos(a) * (z.phase2 ? 310 : 250),
-                vy: Math.sin(a) * (z.phase2 ? 310 : 250),
+                vx: Math.cos(a) * (z.phase2 ? 230 : 190),
+                vy: Math.sin(a) * (z.phase2 ? 230 : 190),
                 angle: a,
                 dmg: z.dmg,
-                life: 2.2
+                life: 2.5
               });
             }
           }
@@ -2501,14 +2636,15 @@
     if (state.phase === 'playing' && !state.hero.dead && state.mode === 'combat') {
       const curW = WEAPON_DEFS.find((w) => w.id === state.hero.weapon);
       if (curW) {
+        const drawRange = state.hero.darkForm ? Math.max(curW.range, 360) : curW.range;
         ctx.save();
-        ctx.strokeStyle = state.hero.targetId
-          ? 'rgba(96, 165, 250, 0.34)'
-          : 'rgba(148, 163, 184, 0.16)';
+        ctx.strokeStyle = state.hero.darkForm
+          ? 'rgba(192, 132, 252, 0.36)'
+          : (state.hero.targetId ? 'rgba(96, 165, 250, 0.34)' : 'rgba(148, 163, 184, 0.16)');
         ctx.lineWidth = 1.4;
         ctx.setLineDash([6, 6]);
         ctx.beginPath();
-        ctx.arc(state.hero.x, state.hero.y, curW.range, 0, Math.PI * 2);
+        ctx.arc(state.hero.x, state.hero.y, drawRange, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
 
@@ -2670,6 +2806,51 @@
         ctx.beginPath();
         ctx.moveTo(e.x, e.y);
         ctx.lineTo(e.x2, e.y2);
+        ctx.stroke();
+      } else if (e.kind === 'atomicBreath') {
+        // Godzilla Dark Atomic Breath Beam!
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#9333ea';
+        ctx.globalAlpha = alpha * 0.45;
+        ctx.lineWidth = 34 * alpha + 10;
+        ctx.beginPath();
+        ctx.moveTo(e.x, e.y);
+        ctx.lineTo(e.x2, e.y2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#38bdf8';
+        ctx.globalAlpha = alpha * 0.85;
+        ctx.lineWidth = 16 * alpha + 5;
+        ctx.beginPath();
+        ctx.moveTo(e.x, e.y);
+        ctx.lineTo(e.x2, e.y2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = 6 * alpha + 2;
+        ctx.beginPath();
+        ctx.moveTo(e.x, e.y);
+        ctx.lineTo(e.x2, e.y2);
+        ctx.stroke();
+
+        // Swirling purple-cyan radiation spiral along the Atomic Breath
+        const dx = e.x2 - e.x;
+        const dy = e.y2 - e.y;
+        const len = Math.max(1, Math.hypot(dx, dy));
+        const nx = -dy / len;
+        const ny = dx / len;
+        ctx.strokeStyle = '#f0abfc';
+        ctx.lineWidth = 2.4 * alpha;
+        ctx.beginPath();
+        for (let s = 0; s <= 14; s++) {
+          const t = s / 14;
+          const wave = Math.sin(state.time * 55 + s * 1.6) * 14 * alpha;
+          const px = e.x + dx * t + nx * wave;
+          const py = e.y + dy * t + ny * wave;
+          if (s === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
         ctx.stroke();
       } else if (e.kind === 'lightning') {
         // Jagged electric lightning bolt from sky onto electrocuted zombie!
@@ -2999,6 +3180,7 @@
     else if (e.code === 'KeyF') throwNearestGrenade();
     else if (e.code === 'KeyR') useHealPotion();
     else if (e.code === 'KeyT') usePowerPotion();
+    else if (e.code === 'KeyZ') toggleDarkForm();
     else if (e.code === 'KeyX') useJumpUltimate();
     else if (e.code === 'Space') {
       e.preventDefault();
@@ -3108,6 +3290,7 @@
   if (ui.btnTitleFullscreen) ui.btnTitleFullscreen.addEventListener('click', toggleFullscreen);
   document.addEventListener('fullscreenchange', syncFullscreenButtons);
   document.addEventListener('webkitfullscreenchange', syncFullscreenButtons);
+  if (ui.mBtnDark) ui.mBtnDark.addEventListener('click', toggleDarkForm);
   if (ui.mBtnUlt) ui.mBtnUlt.addEventListener('click', useJumpUltimate);
   if (ui.mBtnGrenade) ui.mBtnGrenade.addEventListener('click', throwNearestGrenade);
   if (ui.mBtnHeal) ui.mBtnHeal.addEventListener('click', useHealPotion);

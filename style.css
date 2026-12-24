@@ -86,6 +86,7 @@ html, body {
 .bar-label {
   display: flex;
   justify-content: space-between;
+  gap: 8px;
   font-size: 11px;
   color: var(--text-dim);
   margin-bottom: 3px;
@@ -117,6 +118,21 @@ html, body {
 
 .hero-fill {
   background: linear-gradient(90deg, #dc2626, #f87171);
+}
+
+.hero-stat.dark-mode {
+  border-color: rgba(192, 132, 252, 0.72);
+  background: linear-gradient(135deg, rgba(46, 16, 101, 0.88), rgba(15, 23, 42, 0.92));
+  box-shadow: 0 0 14px rgba(168, 85, 247, 0.42);
+}
+
+.hero-stat.dark-mode .hero-fill {
+  background: linear-gradient(90deg, #7e22ce, #c084fc, #38bdf8);
+}
+
+.hero-stat.dark-mode #hero-name {
+  color: #f0abfc;
+  font-weight: 800;
 }
 
 .wave-badge {
@@ -279,6 +295,21 @@ html, body {
   box-shadow: 0 6px 22px rgba(56, 189, 248, 0.48);
 }
 
+#dark-banner {
+  position: fixed;
+  top: 142px;
+  right: 18px;
+  background: linear-gradient(135deg, rgba(59, 7, 100, 0.95), rgba(126, 34, 206, 0.92), rgba(15, 23, 42, 0.95));
+  border: 1px solid rgba(232, 121, 249, 0.85);
+  border-radius: 10px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fae8ff;
+  z-index: 14;
+  box-shadow: 0 6px 24px rgba(168, 85, 247, 0.55);
+}
+
 /* Stage */
 #canvas-stage {
   position: relative;
@@ -356,6 +387,12 @@ html, body {
   touch-action: none;
 }
 
+.m-top-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .m-sub-row {
   display: flex;
   gap: 8px;
@@ -396,6 +433,32 @@ html, body {
 }
 
 .m-ult.disabled {
+  opacity: 0.48;
+  filter: grayscale(0.5);
+}
+
+.m-dark {
+  width: 60px;
+  height: 60px;
+  font-size: 20px;
+  line-height: 1;
+  gap: 2px;
+  border-color: #c084fc;
+  background: linear-gradient(135deg, rgba(59, 7, 100, 0.88), rgba(107, 33, 168, 0.9));
+}
+
+.m-dark small {
+  font-size: 10px;
+  color: #f0abfc;
+}
+
+.m-dark.active {
+  border-color: #38bdf8;
+  background: linear-gradient(135deg, rgba(126, 34, 206, 0.95), rgba(190, 24, 93, 0.92));
+  box-shadow: 0 0 18px rgba(217, 70, 239, 0.72);
+}
+
+.m-dark.disabled {
   opacity: 0.48;
   filter: grayscale(0.5);
 }
@@ -538,11 +601,11 @@ html, body {
 #bottom-hud {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 8px 10px;
+  justify-content: safe center;
+  gap: 8px;
+  padding: 6px 8px;
   border-top: 1px solid var(--panel-border);
-  min-height: 92px;
+  min-height: 86px;
   overflow-x: auto;
 }
 
@@ -569,13 +632,13 @@ html, body {
 
 .slot-row {
   display: flex;
-  gap: 4px;
+  gap: 3px;
 }
 
 .slot-btn {
   position: relative;
-  width: 56px;
-  height: 62px;
+  width: 50px;
+  height: 58px;
   background: rgba(15, 23, 42, 0.86);
   border: 1px solid rgba(148, 163, 184, 0.25);
   border-radius: 10px;
@@ -586,7 +649,8 @@ html, body {
   justify-content: center;
   gap: 2px;
   cursor: pointer;
-  padding: 4px;
+  padding: 3px;
+  flex-shrink: 0;
   transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -611,6 +675,26 @@ html, body {
 .slot-btn.ult-ready .slot-badge {
   color: #fde047;
   font-size: 9px;
+}
+
+.slot-btn.dark-slot {
+  border-color: rgba(192, 132, 252, 0.65);
+  background: linear-gradient(180deg, rgba(59, 7, 100, 0.62), rgba(15, 23, 42, 0.9));
+}
+
+.slot-btn.dark-slot .slot-badge {
+  color: #f0abfc;
+  font-size: 9px;
+}
+
+.slot-btn.dark-slot.dark-active {
+  border-color: #e879f9;
+  background: linear-gradient(180deg, rgba(147, 51, 234, 0.78), rgba(88, 28, 135, 0.94));
+  box-shadow: 0 0 0 2px rgba(232, 121, 249, 0.42), 0 0 16px rgba(168, 85, 247, 0.65);
+}
+
+.slot-btn.dark-slot.dark-active .slot-badge {
+  color: #67e8f9;
 }
 
 .slot-btn.cant-afford {
@@ -1098,6 +1182,13 @@ kbd {
     padding: 3px 7px;
   }
 
+  #dark-banner {
+    top: 132px;
+    right: 6px;
+    font-size: 10px;
+    padding: 3px 7px;
+  }
+
   #bottom-hud {
     justify-content: flex-start;
     padding: 4px 6px;
@@ -1206,6 +1297,11 @@ kbd {
     width: 56px;
     height: 56px;
     font-size: 18px;
+  }
+  .m-dark {
+    width: 50px;
+    height: 50px;
+    font-size: 16px;
   }
   .m-mini {
     width: 40px;

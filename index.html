@@ -30,11 +30,11 @@
           </div>
         </div>
 
-        <div class="stat-pill hero-stat" title="암흑기사 체력">
-          <span class="stat-icon">⚔️</span>
+        <div id="hero-stat-pill" class="stat-pill hero-stat" title="플레이어 체력">
+          <span id="hero-icon" class="stat-icon">⚔️</span>
           <div class="bar-wrap">
             <div class="bar-label">
-              <span>암흑기사</span>
+              <span id="hero-name">암흑기사</span>
               <span id="hero-hp-text">240 / 240</span>
             </div>
             <div class="progress-bar">
@@ -90,6 +90,11 @@
       🌩️ 필살기 발동 중! 전기 보호막 · 감전 & 미사일 폭격 (<span id="ult-timer">20.0</span>s)
     </div>
 
+    <!-- Dark Form (흑화 고질라) Active Banner -->
+    <div id="dark-banner" class="hidden">
+      🦖 흑화 고질라 변신 중! 체력 10,000,000 · 괴수 화력 & 방사능 열선 (<span id="dark-timer">50.0</span>s)
+    </div>
+
     <!-- Main Battlefield Canvas -->
     <main id="canvas-stage">
       <canvas id="game-canvas"></canvas>
@@ -102,10 +107,16 @@
           </div>
         </div>
         <div id="mobile-action-pad">
-          <button id="m-btn-ult" class="m-fab m-ult" type="button">
-            <span>⚡</span>
-            <small id="m-ult-label">필살기</small>
-          </button>
+          <div class="m-top-row">
+            <button id="m-btn-dark" class="m-fab m-dark" type="button">
+              <span>🦖</span>
+              <small id="m-dark-label">흑화</small>
+            </button>
+            <button id="m-btn-ult" class="m-fab m-ult" type="button">
+              <span>⚡</span>
+              <small id="m-ult-label">필살기</small>
+            </button>
+          </div>
           <div class="m-sub-row">
             <button id="m-btn-grenade" class="m-fab m-mini" type="button">💣<small id="m-cnt-grenade">3</small></button>
             <button id="m-btn-heal" class="m-fab m-mini" type="button">❤️<small id="m-cnt-heal">2</small></button>
@@ -159,8 +170,8 @@
               <span class="feat-sub">화살 터렛 · 쌍열 대포</span>
             </div>
             <div class="feat">
-              <span class="feat-title">⚡ 필살기 & 포션 [Space/X, F, R, T]</span>
-              <span class="feat-sub">점프 감전+미사일 · 수류탄 · 회복/힘 포션</span>
+              <span class="feat-title">🦖 흑화 & 필살기 [Z, Space/X, F, R, T]</span>
+              <span class="feat-sub">50초 고질라 변신(HP 10,000,000) · 점프 감전+미사일 · 포션</span>
             </div>
             <div class="feat">
               <span class="feat-title">🎮 PC · 모바일 지원</span>
@@ -206,6 +217,7 @@
             <div><kbd>자동 공격</kbd> 무기 선택 시 가까운 몬스터 자동 조준 & 공격</div>
             <div><kbd>1</kbd>~<kbd>0</kbd> 무기 전환 (검/방패/창/활/쿠나이/화염/해머/개틀링/레이저/건틀렛)</div>
             <div><kbd>Q</kbd> 화살 터렛 · <kbd>E</kbd> 대포 설치 (클릭으로 배치)</div>
+            <div><kbd>Z</kbd> 🦖 흑화 능력 (50초간 고질라 변신 · 체력 10,000,000 · 방사능 열선)</div>
             <div><kbd>Space</kbd> / <kbd>X</kbd> ⚡ 필살기 점프 (전원 감전 + 미사일 폭격, 아군 무피해)</div>
             <div><kbd>F</kbd> 가까운 적에게 수류탄 · <kbd>R</kbd> 회복 · <kbd>T</kbd> 힘 포션</div>
             <div><kbd>U</kbd> 대장간 강화 & 상점 · <kbd>Space</kbd> (대기 중) 다음 웨이브</div>
@@ -255,7 +267,7 @@
       <div class="dock-divider"></div>
 
       <section class="dock-section">
-        <div class="dock-label">필살기 · 폭탄 · 포션</div>
+        <div class="dock-label">흑화 · 필살기 · 폭탄 · 포션</div>
         <div class="slot-row" id="item-slots"></div>
       </section>
     </footer>

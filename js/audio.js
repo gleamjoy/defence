@@ -141,6 +141,23 @@ window.SFX = (() => {
       playTone(110, 82, 0.32, 'sawtooth', 0.16);
       playTone(520, 440, 0.28, 'square', 0.08);
     },
+    godzillaRoar() {
+      // Iconic monstrous kaiju roar: metallic screech diving into a thunderous sub-bass growl!
+      playNoise(0.68, 0.28, 720, 0.04);
+      playTone(540, 145, 0.36, 'sawtooth', 0.14, 0.0);
+      playTone(480, 72, 0.58, 'sawtooth', 0.16, 0.08);
+      playTone(140, 46, 0.65, 'square', 0.13, 0.12);
+      playTone(860, 290, 0.24, 'triangle', 0.09, 0.02);
+    },
+    darkRevert() {
+      playTone(320, 160, 0.22, 'triangle', 0.11);
+      playTone(210, 110, 0.26, 'sine', 0.09, 0.06);
+    },
+    atomicBreath() {
+      playNoise(0.18, 0.16, 1500);
+      playTone(260, 110, 0.16, 'sawtooth', 0.09);
+      playTone(740, 420, 0.14, 'sine', 0.07);
+    },
     cannon() {
       playNoise(0.28, 0.25, 420);
       playTone(145, 36, 0.26, 'sawtooth', 0.2);

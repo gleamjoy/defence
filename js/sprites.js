@@ -162,6 +162,25 @@ window.Sprites = (() => {
         <polygon points="26.5,25 29,33 31.5,25" fill="#f97316"/>
         <polygon points="27.5,25 29,30 30.5,25" fill="#fef08a"/>
       </g>
+    </svg>`,
+
+    // Dark Form (흑화): Godzilla Kaiju Transformation Icon
+    darkForm: `<svg viewBox="0 0 40 40" fill="none">
+      <circle cx="20" cy="20" r="17" fill="rgba(88, 28, 135, 0.35)" stroke="#a855f7" stroke-width="1.3" stroke-dasharray="4 3"/>
+      <!-- Glowing dorsal spikes -->
+      <polygon points="12,12 7,6 15,9" fill="#c084fc" stroke="#f5d0fe" stroke-width="0.9"/>
+      <polygon points="10,19 4,14 13,15" fill="#a855f7" stroke="#f5d0fe" stroke-width="0.9"/>
+      <polygon points="11,26 5,23 13,22" fill="#9333ea" stroke="#e9d5ff" stroke-width="0.9"/>
+      <!-- Godzilla kaiju head & roaring jaw -->
+      <path d="M12 13 C16 8 24 8 30 12 L34 15 L29 19 L22 19 L31 23 L27 28 C21 30 14 29 11 24 Z" fill="#1e1b2e" stroke="#e879f9" stroke-width="1.5" stroke-linejoin="round"/>
+      <!-- Glowing atomic mouth beam core -->
+      <path d="M23 19 L33 17 L32 22 Z" fill="#38bdf8"/>
+      <path d="M25 19.2 L32 18.2 L31.5 21 Z" fill="#e0f2fe"/>
+      <!-- Sharp fangs -->
+      <polygon points="25,18.5 26.5,16 28,18.5" fill="#f8fafc"/>
+      <polygon points="26,22.5 27.5,20 29,22.5" fill="#f8fafc"/>
+      <!-- Fierce glowing crimson eye -->
+      <polygon points="20,13.5 25,12.5 23.5,15.2 20,15" fill="#ff1e56"/>
     </svg>`
   };
 
@@ -484,10 +503,378 @@ window.Sprites = (() => {
   }
 
   /* =========================================================
+   * 4A-2. PLAYABLE HERO DARK FORM: 흑화 고질라 (Dark Godzilla!)
+   *     Colossal obsidian kaiju with glowing jagged dorsal plates,
+   *     spiked swaying tail, clawed limbs & roaring atomic jaws!
+   * ========================================================= */
+  function drawGodzillaHero(ctx, hero, time) {
+    const {
+      x, y, angle = -Math.PI / 2, swingTimer = 0, laserActive = false,
+      powerBuff = 0, hitFlash = 0, walkPhase = 0, dead = false, jumpZ = 0, ultActiveTimer = 0
+    } = hero;
+
+    ctx.save();
+    ctx.translate(x, y);
+    if (dead) ctx.globalAlpha = 0.35;
+
+    const attacking = swingTimer > 0 || laserActive;
+    const facingLeft = Math.cos(angle) < -0.15;
+    const facingX = facingLeft ? -1 : 1;
+
+    // Massive Kaiju Ground Shadow
+    const shadowScale = Math.max(0.38, 1 - jumpZ / 130);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.54)';
+    ctx.beginPath();
+    ctx.ellipse(0, 29, 30 * shadowScale, 10 * shadowScale, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Lift vertically during Jump Ultimate
+    if (jumpZ > 0) {
+      ctx.translate(0, -jumpZ);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.92)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 44 + Math.sin(time * 34) * 5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Dark Corruption Aura (흑화 오라: dark purple-crimson kaiju energy!)
+    ctx.save();
+    const auraR = (powerBuff > 0 ? 54 : 46) + Math.sin(time * 7) * 3;
+    const auraGrad = ctx.createRadialGradient(0, 0, 8, 0, 0, auraR + 12);
+    auraGrad.addColorStop(0, attacking ? 'rgba(168, 85, 247, 0.5)' : 'rgba(88, 28, 135, 0.42)');
+    auraGrad.addColorStop(0.55, powerBuff > 0 ? 'rgba(239, 68, 68, 0.28)' : 'rgba(147, 51, 234, 0.22)');
+    auraGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = auraGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, auraR + 12, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.rotate(-time * (powerBuff > 0 ? 1.8 : 0.9));
+    ctx.strokeStyle = powerBuff > 0 ? 'rgba(250, 204, 21, 0.8)' : 'rgba(192, 132, 252, 0.72)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 6]);
+    ctx.beginPath();
+    ctx.arc(0, 0, auraR * 0.86, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    const bob = jumpZ > 0 ? 0 : Math.sin(walkPhase) * 2.5;
+    ctx.translate(0, bob);
+
+    // Flip horizontally based on aim direction so Godzilla faces left/right cleanly
+    ctx.save();
+    ctx.scale(facingX, 1);
+
+    const scaleCol = hitFlash > 0 ? '#fecaca' : '#18181b';
+    const scaleMid = hitFlash > 0 ? '#fca5a5' : '#27272a';
+    const bellyCol = hitFlash > 0 ? '#fee2e2' : '#3f3f46';
+    const plateMain = attacking ? '#38bdf8' : (powerBuff > 0 ? '#f43f5e' : '#a855f7');
+    const plateGlow = attacking ? '#e0f2fe' : (powerBuff > 0 ? '#fde047' : '#f0abfc');
+
+    // 1) Long Muscular Spiked Kaiju Tail (sweeping behind Godzilla)
+    const tailWag = Math.sin(time * 5.2 + walkPhase * 0.6) * 6;
+    ctx.save();
+    ctx.fillStyle = scaleCol;
+    ctx.strokeStyle = '#52525b';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-10, 10);
+    ctx.quadraticCurveTo(-28, 16 + tailWag * 0.4, -44, 6 + tailWag);
+    ctx.quadraticCurveTo(-30, 26 + tailWag * 0.5, -6, 22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing dorsal spikes running down the tail
+    ctx.fillStyle = plateMain;
+    ctx.strokeStyle = plateGlow;
+    ctx.lineWidth = 1;
+    const tailSpikes = [
+      { x: -20, y: 12 + tailWag * 0.25, s: 6.5 },
+      { x: -30, y: 11 + tailWag * 0.55, s: 5.2 },
+      { x: -39, y: 8 + tailWag * 0.85, s: 4 }
+    ];
+    for (const sp of tailSpikes) {
+      ctx.beginPath();
+      ctx.moveTo(sp.x - sp.s * 0.5, sp.y + 1);
+      ctx.lineTo(sp.x - sp.s * 0.7, sp.y - sp.s * 1.15);
+      ctx.lineTo(sp.x + sp.s * 0.5, sp.y - 1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 2) Iconic Jagged Godzilla Dorsal Plates (배갑 / 등지느러미) along back!
+    const dorsalPulse = 1 + Math.sin(time * (attacking ? 34 : 10)) * (attacking ? 0.16 : 0.06);
+    ctx.save();
+    ctx.shadowColor = plateMain;
+    ctx.shadowBlur = attacking ? 16 : 9;
+    ctx.fillStyle = plateMain;
+    ctx.strokeStyle = plateGlow;
+    ctx.lineWidth = 1.3;
+    const dorsalPlates = [
+      { x: -13, y: -22, w: 10, h: 11, rot: -0.45 },
+      { x: -17, y: -11, w: 14, h: 16, rot: -0.62 },
+      { x: -18, y: 2, w: 13, h: 14, rot: -0.78 },
+      { x: -15, y: 12, w: 9, h: 10, rot: -0.92 }
+    ];
+    for (const dp of dorsalPlates) {
+      ctx.save();
+      ctx.translate(dp.x, dp.y);
+      ctx.rotate(dp.rot);
+      ctx.scale(dorsalPulse, dorsalPulse);
+      ctx.beginPath();
+      ctx.moveTo(-dp.w * 0.5, 4);
+      ctx.lineTo(-dp.w * 0.35, -dp.h * 0.55);
+      ctx.lineTo(0, -dp.h);
+      ctx.lineTo(dp.w * 0.38, -dp.h * 0.45);
+      ctx.lineTo(dp.w * 0.5, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // 3) Massive Stomping Kaiju Legs & Sharp Claws
+    const legL = jumpZ > 0 ? -3 : Math.sin(walkPhase) * 4;
+    const legR = jumpZ > 0 ? 3 : -Math.sin(walkPhase) * 4;
+    for (const leg of [
+      { lx: -9, ly: 13 + legL * 0.45 },
+      { lx: 6, ly: 13 + legR * 0.45 }
+    ]) {
+      ctx.fillStyle = scaleMid;
+      ctx.strokeStyle = '#52525b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(leg.lx - 6, leg.ly - 4, 13, 17, 5);
+      ctx.fill();
+      ctx.stroke();
+      // 3 razor-sharp ivory claws on each foot
+      ctx.fillStyle = '#e2e8f0';
+      for (const cx of [-3.5, 0.5, 4.5]) {
+        ctx.beginPath();
+        ctx.moveTo(leg.lx + cx - 1.4, leg.ly + 12);
+        ctx.lineTo(leg.lx + cx + 1.5, leg.ly + 16.5);
+        ctx.lineTo(leg.lx + cx + 1.6, leg.ly + 12);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // 4) Hulking Scaled Kaiju Body & Armored Belly Plates
+    ctx.fillStyle = scaleCol;
+    ctx.strokeStyle = '#6b21a8';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-14, -18);
+    ctx.quadraticCurveTo(14, -20, 17, 2);
+    ctx.quadraticCurveTo(18, 20, 2, 22);
+    ctx.quadraticCurveTo(-17, 22, -18, 4);
+    ctx.quadraticCurveTo(-18, -10, -14, -18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Segmented armored chest/belly scales
+    ctx.fillStyle = bellyCol;
+    ctx.beginPath();
+    ctx.ellipse(4, 3, 10, 14, 0.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#18181b';
+    ctx.lineWidth = 1.2;
+    for (let sy = -6; sy <= 11; sy += 4.5) {
+      ctx.beginPath();
+      ctx.moveTo(-4, sy);
+      ctx.quadraticCurveTo(4, sy + 2.2, 12, sy);
+      ctx.stroke();
+    }
+
+    // Glowing nuclear/dark energy veins pulsing across Godzilla's chest!
+    ctx.strokeStyle = attacking ? '#38bdf8' : '#c084fc';
+    ctx.lineWidth = 1.4;
+    ctx.globalAlpha = 0.72 + Math.sin(time * 16) * 0.25;
+    ctx.beginPath();
+    ctx.moveTo(-5, -9);
+    ctx.lineTo(2, -3);
+    ctx.lineTo(8, -7);
+    ctx.moveTo(-3, 2);
+    ctx.lineTo(4, 6);
+    ctx.lineTo(10, 2);
+    ctx.stroke();
+    ctx.globalAlpha = dead ? 0.35 : 1;
+
+    // 5) Powerful Clawed Kaiju Arms
+    const armSwipe = swingTimer > 0 ? Math.sin((swingTimer / 0.16) * Math.PI) * 8 : 0;
+    ctx.save();
+    ctx.translate(12, -4);
+    ctx.rotate(-0.2 + armSwipe * 0.06);
+    ctx.fillStyle = scaleMid;
+    ctx.strokeStyle = '#52525b';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(-3, -4, 15, 8.5, 4);
+    ctx.fill();
+    ctx.stroke();
+    // 3 sharp hand claws
+    ctx.fillStyle = '#f8fafc';
+    for (const cy of [-2.8, 0.2, 3.2]) {
+      ctx.beginPath();
+      ctx.moveTo(11, cy - 1.1);
+      ctx.lineTo(17, cy);
+      ctx.lineTo(11, cy + 1.2);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 6) Fierce Roaring Godzilla Head & Atomic Jaws!
+    ctx.save();
+    ctx.translate(3, -24);
+    const jawOpen = attacking ? 5.5 : (1.8 + Math.sin(time * 6) * 0.9);
+
+    // Lower jaw
+    ctx.fillStyle = scaleMid;
+    ctx.strokeStyle = '#52525b';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-7, 2);
+    ctx.lineTo(16, 2 + jawOpen);
+    ctx.lineTo(13, 8 + jawOpen);
+    ctx.lineTo(-7, 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing Atomic Radiation inside roaring mouth!
+    ctx.fillStyle = attacking ? '#38bdf8' : '#a855f7';
+    ctx.beginPath();
+    ctx.moveTo(1, 0);
+    ctx.lineTo(15, -1);
+    ctx.lineTo(14, 3 + jawOpen);
+    ctx.lineTo(1, 3 + jawOpen * 0.5);
+    ctx.closePath();
+    ctx.fill();
+    if (attacking) {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(12, 1 + jawOpen * 0.35, 3.6 + Math.sin(time * 40) * 0.9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Upper skull & rugged reptilian snout
+    ctx.fillStyle = scaleCol;
+    ctx.strokeStyle = '#a855f7';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-11, 2);
+    ctx.lineTo(-10, -8);
+    ctx.lineTo(-2, -12);
+    ctx.lineTo(9, -8);
+    ctx.lineTo(18, -4);
+    ctx.lineTo(17, 1);
+    ctx.lineTo(-7, 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Sharp white kaiju fangs
+    ctx.fillStyle = '#f8fafc';
+    for (const fx of [6, 10, 14]) {
+      ctx.beginPath();
+      ctx.moveTo(fx - 1.2, 0.8);
+      ctx.lineTo(fx, 4.2);
+      ctx.lineTo(fx + 1.2, 0.8);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Fierce glowing crimson-violet kaiju eye & heavy brow ridge
+    ctx.fillStyle = attacking ? '#67e8f9' : '#ff1e56';
+    ctx.beginPath();
+    ctx.moveTo(2, -6.5);
+    ctx.lineTo(8, -7.8);
+    ctx.lineTo(6.8, -4.4);
+    ctx.lineTo(2.5, -4.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(5.2, -6.5, 1.5, 1.4);
+
+    // Crown horns / head crest ridges
+    ctx.fillStyle = plateMain;
+    ctx.beginPath();
+    ctx.moveTo(-9, -7);
+    ctx.lineTo(-15, -13);
+    ctx.lineTo(-5, -10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.restore(); // end facingX mirror
+
+    // Electric Shield Dome during Ultimate Skill (Kaiju-sized!)
+    if (ultActiveTimer > 0 && !dead) {
+      ctx.save();
+      const shieldR = 50 + Math.sin(time * 24) * 2.5;
+      const dome = ctx.createRadialGradient(0, -2, 12, 0, -2, shieldR);
+      dome.addColorStop(0, 'rgba(56, 189, 248, 0.06)');
+      dome.addColorStop(0.7, 'rgba(168, 85, 247, 0.22)');
+      dome.addColorStop(1, 'rgba(125, 211, 252, 0.58)');
+      ctx.fillStyle = dome;
+      ctx.beginPath();
+      ctx.arc(0, -2, shieldR, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(0, -2, shieldR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (let arc = 0; arc < 4; arc++) {
+        const baseA = time * 4.5 + (arc * Math.PI) / 2;
+        ctx.strokeStyle = arc % 2 === 0 ? '#f0abfc' : '#e0f2fe';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let step = 0; step <= 4; step++) {
+          const a = baseA + step * 0.28;
+          const jitter = step === 0 || step === 4 ? 0 : Math.sin(time * 60 + arc * 7 + step * 3) * 5;
+          const rx = Math.cos(a) * (shieldR + jitter);
+          const ry = -2 + Math.sin(a) * (shieldR + jitter);
+          if (step === 0) ctx.moveTo(rx, ry);
+          else ctx.lineTo(rx, ry);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Label beneath Godzilla
+    ctx.font = '800 10px "Pretendard", "Malgun Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#e879f9';
+    ctx.fillText('🦖 흑화 고질라', 0, 41);
+
+    ctx.restore();
+  }
+
+  /* =========================================================
    * 4A. PLAYABLE HERO: 암흑기사 (Blueprint 1: Dark Knight!)
    *     Wields all 8 weapons + radial circular emblem aura
    * ========================================================= */
   function drawDefenderHero(ctx, hero, time) {
+    if (hero.darkForm) {
+      drawGodzillaHero(ctx, hero, time);
+      return;
+    }
     const {
       x, y, angle = 0, weapon = 'sword', swingTimer = 0,
       powerBuff = 0, hitFlash = 0, walkPhase = 0, dead = false, jumpZ = 0, ultActiveTimer = 0
@@ -1241,7 +1628,7 @@ window.Sprites = (() => {
     ctx.ellipse(0, 25, 27, 9, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const walk = time * (phase2 ? 6.8 : 4.6) + walkOffset;
+    const walk = time * (phase2 ? 3.8 : 2.6) + walkOffset;
     const bob = beamState !== 'idle' ? Math.sin(time * 32) * 1.1 : Math.sin(walk) * 2.1;
     ctx.translate(0, bob);
 
